@@ -96,7 +96,7 @@ class ClassifierProblem:
 
 
 class UCIRegressionProblem:
-    """Grouped train/validation/test splits for four previously unused UCI datasets."""
+    """Grouped train/validation/test splits for the project's UCI regression datasets."""
     d, fopt = 6, None
     FILES = {'airfoil': 'airfoil.dat', 'wine_red': 'winequality-red.csv',
              'abalone': 'abalone.data', 'concrete': 'concrete.csv',
