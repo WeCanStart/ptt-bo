@@ -1,0 +1,39 @@
+{
+  "comparisons": [
+    {
+      "comparison": "tt_tr minus bt_turbo",
+      "families": {
+        "ackley": -0.2102688129760202,
+        "dixonprice": -1.0443272861957196,
+        "griewank": -0.4673464144023989,
+        "levy": -1.0832245384146844,
+        "michalewicz": -0.02988414732329061,
+        "rastrigin": -0.28060347678294184,
+        "rosenbrock": -0.12810322154950726
+      },
+      "n_families": 7,
+      "mean_family_log10_ratio": -0.4633939853777947,
+      "median_family_log10_ratio": -0.28060347678294184,
+      "p_sign_flip": 0.015625,
+      "p_holm": 0.03125
+    },
+    {
+      "comparison": "tt_tr minus bt_logei",
+      "families": {
+        "ackley": -0.4891823186166922,
+        "dixonprice": -1.7606594084458862,
+        "griewank": -0.9650389191814948,
+        "levy": -0.5991040458635446,
+        "michalewicz": -0.23085510408471988,
+        "rastrigin": -0.45319803609201376,
+        "rosenbrock": -0.2431803866150876
+      },
+      "n_families": 7,
+      "mean_family_log10_ratio": -0.6773168884142056,
+      "median_family_log10_ratio": -0.4891823186166922,
+      "p_sign_flip": 0.015625,
+      "p_holm": 0.03125
+    }
+  ],
+  "below_approximate_optimum": []
+}
