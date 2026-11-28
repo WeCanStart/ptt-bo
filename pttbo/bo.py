@@ -207,8 +207,18 @@ def run_protes(f, d, n, budget, seed, k=20, k_top=4, r=5, lr=0.05, k_gd=1, X_ini
 
 
 # ------------------------------------------------------------------ main continuous loop
+def validate_initial_design(initial_X, n_init, d, budget):
+    """Validate a common initial design without modifying the caller's array."""
+    X = np.asarray(initial_X, dtype=float)
+    if n_init < 1 or n_init > budget or X.shape != (n_init, d):
+        raise ValueError('initial_X must have shape (n_init, d), with 1 <= n_init <= budget')
+    if not np.isfinite(X).all() or np.any(X < 0) or np.any(X > 1):
+        raise ValueError('initial_X must contain finite points in [0, 1]^d')
+    return X.copy()
+
+
 def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='anova', log=False,
-           beta_every=15, tt_kw=None, warp=False, noisy=False, tr=False, n_min_local=20):
+           beta_every=15, tt_kw=None, warp=False, noisy=False, tr=False, n_min_local=20, initial_X=None):
     """warp : fit surrogates to power_warp(y) instead of y (EI computed in the warped scale)
     noisy: EI incumbent = min of the posterior mean over evaluated points (plug-in EI) instead of min observed y
     tr   : (PTT methods) TuRBO-style trust region with a LOCAL PTT fitted in TR coordinates (see below)"""
@@ -216,11 +226,14 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
     d = prob.d
     f = lambda U: prob(U)
     t_start = time.time()
+    if initial_X is not None and method in ('random', 'cmaes'):
+        raise ValueError('initial_X is supported only for surrogate methods')
     if method == 'random':
         X = rng.random((budget, d)); return dict(X=X, y=f(X), t=[0.0] * budget)
     if method == 'cmaes':
         X, y = run_cmaes(f, d, budget, seed); return dict(X=X, y=y, t=[0.0] * budget)
-    X = qmc.Sobol(d, scramble=True, seed=seed).random(n_init)
+    X = (qmc.Sobol(d, scramble=True, seed=seed).random(n_init) if initial_X is None
+         else validate_initial_design(initial_X, n_init, d, budget))
     y = f(X)
     times = [0.0] * n_init
     model = None
