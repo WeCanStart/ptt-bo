@@ -6,9 +6,10 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 import numpy as np
 
-from experiments.run_baseline import CheckedObjective
+from experiments.run_baseline import CheckedObjective, safe_platform
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,6 +17,11 @@ SCRIPT = ROOT / 'experiments' / 'run_baseline.py'
 
 
 class BaselineRunnerTests(unittest.TestCase):
+    @unittest.skipUnless(sys.platform == 'win32', 'Windows-specific metadata path')
+    def test_platform_metadata_does_not_depend_on_wmi(self):
+        with patch('experiments.run_baseline.platform.platform', side_effect=RuntimeError('WMI failed')):
+            self.assertTrue(safe_platform().startswith('Windows-'))
+
     def test_inconsistent_initial_outcomes_are_rejected_immediately(self):
         class Fake:
             name, d, fopt = 'fake', 2, None

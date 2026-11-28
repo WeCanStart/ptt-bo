@@ -6,6 +6,7 @@ Outputs are created exclusively: existing files are never overwritten.
 import argparse
 import hashlib
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -29,6 +30,14 @@ PROBLEMS = {
 APPLIED = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_soft', 'pendulum',
            'cu6_emt', 'lassobench_diabetes', 'lassobench_breast',
            'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete')
+
+
+def safe_platform():
+    """Avoid WMI timeouts while recording metadata under high Windows concurrency."""
+    if sys.platform == 'win32':
+        v = sys.getwindowsversion()
+        return f'Windows-{v.major}.{v.minor}.{v.build}-{os.environ.get("PROCESSOR_ARCHITECTURE", "unknown")}'
+    return platform.platform()
 
 
 def problem_for(name, split_seed=None):
@@ -284,7 +293,7 @@ def main():
                   X=np.asarray(result['X']).tolist(), y=np.asarray(result['y']).tolist(),
                   t=list(map(float, result['t'])), fopt=p.fopt, wall=time.time()-started,
                   settings=settings if args.method == 'saasbo' else {}, versions=versions,
-                  python=platform.python_version(), platform=platform.platform(), code_sha256=code_hashes,
+                  python=platform.python_version(), platform=safe_platform(), code_sha256=code_hashes,
                   evaluator_python=args.evaluator_python,
                   evaluator_metadata=external.metadata if external else None)
     save_new(args.output, record)
