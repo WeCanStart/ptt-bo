@@ -39,7 +39,8 @@ def main():
     if (not splits or not seeds or min(splits + seeds) < 0 or len(set(splits)) != len(splits)
             or len(set(seeds)) != len(seeds) or len(set(problems)) != len(problems)
             or len(set(methods)) != len(methods) or not set(problems) <= {'hgb_digits', 'hgb_breast', 'pendulum',
-                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete', 'uci_auto_mpg', 'uci_real_estate', 'uci_yacht'}
+                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete', 'uci_auto_mpg', 'uci_real_estate', 'uci_yacht',
+                'uci_forest_fires', 'uci_energy', 'uci_power_plant'}
             or not set(methods) <= {'random', 'tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'tt_tr_transport', 'bt_turbo', 'bt_logei'}
             or not 2 <= args.n_init <= args.budget or args.workers < 1):
         parser.error('invalid study parameters')
@@ -64,7 +65,8 @@ def main():
         if name.startswith('uci_'):
             from pttbo.applied import UCIRegressionProblem
             dataset = name.removeprefix('uci_')
-            folder = 'uci_ablation' if dataset in ('auto_mpg', 'real_estate', 'yacht') else 'uci_independent'
+            folder = ('uci_fresh' if dataset in ('forest_fires', 'energy', 'power_plant') else
+                      'uci_ablation' if dataset in ('auto_mpg', 'real_estate', 'yacht') else 'uci_independent')
             data_file = ROOT / 'data' / folder / UCIRegressionProblem.FILES[dataset]
             data_hash[name] = digest(data_file)
         elif name != 'pendulum':

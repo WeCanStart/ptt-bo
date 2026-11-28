@@ -30,7 +30,7 @@ PROBLEMS = {
 APPLIED = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_soft', 'pendulum',
            'cu6_emt', 'lassobench_diabetes', 'lassobench_breast',
            'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete',
-           'uci_auto_mpg', 'uci_real_estate', 'uci_yacht')
+           'uci_auto_mpg', 'uci_real_estate', 'uci_yacht', 'uci_forest_fires', 'uci_energy', 'uci_power_plant')
 
 
 def safe_platform():

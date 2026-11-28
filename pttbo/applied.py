@@ -100,7 +100,8 @@ class UCIRegressionProblem:
     d, fopt = 6, None
     FILES = {'airfoil': 'airfoil.dat', 'wine_red': 'winequality-red.csv',
              'abalone': 'abalone.data', 'concrete': 'concrete.csv',
-             'auto_mpg': 'auto_mpg.csv', 'real_estate': 'real_estate.csv', 'yacht': 'yacht_hydrodynamics.data'}
+             'auto_mpg': 'auto_mpg.csv', 'real_estate': 'real_estate.csv', 'yacht': 'yacht_hydrodynamics.data',
+             'forest_fires': 'forest_fires.csv', 'energy': 'energy.csv', 'power_plant': 'power_plant.csv'}
 
     def __init__(self, dataset, split_seed):
         import hashlib
@@ -109,7 +110,8 @@ class UCIRegressionProblem:
         if split_seed is None:
             raise ValueError('UCI tasks require an explicit split_seed')
         self.name = 'uci_' + dataset
-        folder = 'uci_ablation' if dataset in ('auto_mpg', 'real_estate', 'yacht') else 'uci_independent'
+        folder = ('uci_fresh' if dataset in ('forest_fires', 'energy', 'power_plant') else
+                  'uci_ablation' if dataset in ('auto_mpg', 'real_estate', 'yacht') else 'uci_independent')
         path = Path(__file__).resolve().parents[1] / 'data' / folder / self.FILES[dataset]
         self.data_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
         if dataset == 'airfoil':
@@ -145,6 +147,26 @@ class UCIRegressionProblem:
             frame = pd.read_csv(path, sep=r'\s+', header=None)
             features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
             keys = features.iloc[:, :5]  # same hull across velocities
+        elif dataset == 'energy':
+            frame = pd.read_csv(path)
+            features, target = frame.iloc[:, :8], frame['Y1']  # heating load only
+            keys = features.iloc[:, :5]  # building geometry, all glazing and orientations together
+        elif dataset == 'power_plant':
+            frame = pd.read_csv(path)
+            features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
+            keys = features  # identical measurements stay together; temporal correlation remains
+        elif dataset == 'forest_fires':
+            frame = pd.read_csv(path)
+            keys = frame[['X', 'Y']]  # hold out spatial cells
+            month = frame['month'].map({m: i for i, m in enumerate(('jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'))})
+            day = frame['day'].map({m: i for i, m in enumerate(('mon','tue','wed','thu','fri','sat','sun'))})
+            if month.isna().any() or day.isna().any():
+                raise ValueError('Unexpected calendar category')
+            features = frame.drop(columns=['month', 'day', 'area']).copy()
+            for name, value, period in (('month', month, 12), ('day', day, 7)):
+                features[name + '_sin'] = np.sin(2 * np.pi * value / period)
+                features[name + '_cos'] = np.cos(2 * np.pi * value / period)
+            target = np.log1p(frame['area'])
         else:
             raise ValueError(f'unknown UCI dataset: {dataset}')
         self.X = np.asarray(features, dtype=float)
@@ -295,9 +317,11 @@ def get_applied_problem(name, split_seed=None):
         raise ValueError('split_seed must be an integer between 0 and 2**32-2')
     if split_seed is not None and name not in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum',
                                                 'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete',
-                                                'uci_auto_mpg', 'uci_real_estate', 'uci_yacht'):
+                                                'uci_auto_mpg', 'uci_real_estate', 'uci_yacht',
+                                                'uci_forest_fires', 'uci_energy', 'uci_power_plant'):
         raise ValueError('split_seed is not supported for this problem')
-    if name in ('uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete', 'uci_auto_mpg', 'uci_real_estate', 'uci_yacht'):
+    if name in ('uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete', 'uci_auto_mpg', 'uci_real_estate', 'uci_yacht',
+                'uci_forest_fires', 'uci_energy', 'uci_power_plant'):
         return UCIRegressionProblem(name.removeprefix('uci_'), split_seed=split_seed)
     if name in ('lasso_diabetes', 'lasso_breast'):
         return WeightedLassoProblem(name.removeprefix('lasso_'), split_seed=split_seed)
