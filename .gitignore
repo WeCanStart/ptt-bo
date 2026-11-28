@@ -14,6 +14,7 @@ results/e11b/
 results/e13/
 results/e14/
 results/logs/
+results/new_runs/
 results_prev_*/
 # LaTeX build files
 *.aux
