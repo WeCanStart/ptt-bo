@@ -66,3 +66,20 @@ SAAS по умолчанию использует 512 шагов прогрев�
 --saas-thinning 1 --saas-max-tree-depth 3`, но такие параметры не годятся для научного
 сравнения. Они сохраняются в JSON. О прикладных задачах и пакетном запуске см.
 [applied_experiments.md](applied_experiments.md); агрегирование новой серии остаётся следующим этапом.
+
+## Проверка тестов на Windows
+
+При совместной загрузке JAX/NumPy и PyTorch настройки численных библиотек важны и для
+тестов: без `MKL_THREADING_LAYER=SEQUENTIAL` в этом окружении наблюдался конфликт OpenMP
+или ошибка загрузки `torch\\lib\\shm.dll`. В активированном окружении `ttgp`:
+
+```powershell
+$env:MKL_THREADING_LAYER = 'SEQUENTIAL'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:OMP_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+python -m unittest discover -s tests -v
+```
+
+Тест официального LassoBench выполняется отдельно в подготовленном `lasso_env` с
+переменными `LASSOBENCH_ROOT` и `LIBSVMDATA_HOME`; при их отсутствии он пропускается.
