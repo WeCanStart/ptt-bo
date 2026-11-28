@@ -208,7 +208,7 @@ class PTTRegressor:
         return beta, alpha
 
     # ------------------------------------------------------------------ fit
-    def fit(self, X, y, warm=None, reselect_beta=True):
+    def fit(self, X, y, warm=None, reselect_beta=True, warm_cores=True):
         y = np.asarray(y, float)
         self.ym, self.ys = y.mean(), y.std() + 1e-12
         z = (y - self.ym) / self.ys
@@ -223,7 +223,7 @@ class PTTRegressor:
         else:
             beta = self._select_beta(Phis, z, rng)
         self.beta_cv = beta
-        init = [W.copy() for W in warm.ptt.means] if (warm is not None and warm.ptt is not None) else self._init_cores(rng)
+        init = [W.copy() for W in warm.ptt.means] if (warm_cores and warm is not None and warm.ptt is not None) else self._init_cores(rng)
         meth = self.method
         if meth in ('ens', 'rms'):
             # 'ens': plain deep ensemble (random inits).  'rms': randomised-MAP / anchored ensemble

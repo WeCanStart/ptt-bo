@@ -1,0 +1,45 @@
+"""Check scheduling independently from the expensive surrogate fitting."""
+import unittest
+from unittest.mock import patch
+import numpy as np
+from pttbo.bo import run_bo
+
+
+class Problem:
+    d = 2
+    def __call__(self, x):
+        return np.sum(np.asarray(x) ** 2, axis=1)
+
+
+class FakeModel:
+    calls = []
+    def __init__(self, *a, **kw):
+        pass
+    def fit(self, x, y, warm=None, reselect_beta=True, warm_cores=True):
+        self.calls.append((len(y), warm is None, reselect_beta, warm_cores))
+        return self
+    def predict(self, x):
+        x = np.asarray(x)
+        return np.sum(x ** 2, axis=1), np.ones(len(x))
+
+
+class LocalRefitTests(unittest.TestCase):
+    def test_beta_switches_once_at_twelve_and_cold_retains_warm_metadata(self):
+        FakeModel.calls = []
+        with patch('pttbo.bo.PTTRegressor', FakeModel):
+            run_bo(Problem(), 'tt_eilf', 15, 8, 3, tr=True, tr_cold=True, tr_beta_early=True)
+        self.assertEqual([n for n, _, selected, _ in FakeModel.calls if selected], [8, 12])
+        self.assertTrue(all(not cores for _, _, _, cores in FakeModel.calls))
+        self.assertTrue(FakeModel.calls[0][1])
+        self.assertTrue(all(not initial for _, initial, _, _ in FakeModel.calls[1:]))
+
+    def test_original_schedule_stays_unchanged(self):
+        FakeModel.calls = []
+        with patch('pttbo.bo.PTTRegressor', FakeModel):
+            run_bo(Problem(), 'tt_eilf', 15, 8, 3, tr=True)
+        self.assertEqual([n for n, _, selected, _ in FakeModel.calls if selected], [8])
+        self.assertTrue(all(cores for _, _, _, cores in FakeModel.calls))
+
+
+if __name__ == '__main__':
+    unittest.main()

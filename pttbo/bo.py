@@ -219,7 +219,7 @@ def validate_initial_design(initial_X, n_init, d, budget):
 
 def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='anova', log=False,
            beta_every=15, tt_kw=None, warp=False, noisy=False, tr=False, n_min_local=20, initial_X=None,
-           tr_sd_scale=1.0):
+           tr_sd_scale=1.0, tr_cold=False, tr_beta_early=False):
     """warp : fit surrogates to power_warp(y) instead of y (EI computed in the warped scale)
     noisy: EI incumbent = min of the posterior mean over evaluated points (plug-in EI) instead of min observed y
     tr   : (PTT methods) TuRBO-style trust region with a LOCAL PTT fitted in TR coordinates (see below)"""
@@ -317,7 +317,11 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
                         break
                     s *= 1.25
                 loc = lambda Z, a=mlb, b=mub: (Z - a) / (b - a)
-                m.fit(loc(X[inside]), yfit[inside], warm=model, reselect_beta=(model is None or it % beta_every == 0))
+                early = tr_beta_early and inside.sum() >= 12 and not getattr(model, '_beta_selected_at_12', False)
+                m.fit(loc(X[inside]), yfit[inside], warm=model,
+                      reselect_beta=(model is None or it % beta_every == 0 or early), warm_cores=not tr_cold)
+                m._beta_selected_at_12 = (getattr(model, '_beta_selected_at_12', False)
+                                           or (inside.sum() >= 12 and (model is None or it % beta_every == 0 or early)))
                 model = m
                 best = float(np.min(m.predict(loc(X[inside]))[0])) if noisy else float(yfit.min())
                 n_c = 2000  # TuRBO-style candidates: perturb a random subset of coordinates of the incumbent

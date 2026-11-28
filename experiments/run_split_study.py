@@ -40,7 +40,7 @@ def main():
             or len(set(seeds)) != len(seeds) or len(set(problems)) != len(problems)
             or len(set(methods)) != len(methods) or not set(problems) <= {'hgb_digits', 'hgb_breast', 'pendulum',
                 'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete', 'uci_auto_mpg', 'uci_real_estate', 'uci_yacht'}
-            or not set(methods) <= {'random', 'tt_tr', 'tt_tr_sd05', 'bt_turbo', 'bt_logei'}
+            or not set(methods) <= {'random', 'tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'bt_turbo', 'bt_logei'}
             or not 2 <= args.n_init <= args.budget or args.workers < 1):
         parser.error('invalid study parameters')
     seeds_by_split = {str(split): [seed + 10000 * split for seed in seeds] for split in splits}
