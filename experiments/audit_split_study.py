@@ -4,6 +4,7 @@ import hashlib
 import json
 import math
 from pathlib import Path
+import sys
 
 
 def main():
@@ -22,8 +23,18 @@ def main():
                 raise ValueError('Optimizer seed reused across splits')
             seen_seeds.add(seed)
     count = 0
+    sys.path.insert(0, str(args.source.resolve()))
+    from pttbo.applied import get_applied_problem
     for problem in plan['problems']:
         for split in plan['splits']:
+            grouped = plan.get('split_model', {}).get(problem) == 'grouped_resampled_data'
+            if grouped:
+                reconstructed = get_applied_problem(problem, split_seed=split)
+                if reconstructed.data_sha256 != plan['data_sha256'][problem]:
+                    raise ValueError('Data hash mismatch: ' + problem)
+                if (set(reconstructed.groups[reconstructed.train]) & set(reconstructed.groups[reconstructed.val])
+                        or set(reconstructed.groups[reconstructed.trainval]) & set(reconstructed.groups[reconstructed.test])):
+                    raise ValueError('Group leakage: ' + problem)
             for seed in plan['optimizer_seeds_by_split'][str(split)]:
                 folder = args.batch / problem / str(split) / str(seed)
                 design = json.loads((folder / 'design.json').read_text(encoding='utf-8'))
@@ -32,6 +43,8 @@ def main():
                     raise ValueError('Incorrect design identity: ' + str(folder))
                 if len(design['X']) != plan['n_init'] or len(design['initial_y']) != plan['n_init']:
                     raise ValueError('Incorrect design size: ' + str(folder))
+                if grouped and design.get('split_info') != reconstructed.split_info:
+                    raise ValueError('Partition does not match reconstructed data: ' + str(folder))
                 for method in plan['methods']:
                     result = json.loads((folder / (method + '.json')).read_text(encoding='utf-8'))
                     test = json.loads((folder / (method + '_test.json')).read_text(encoding='utf-8'))
@@ -41,6 +54,9 @@ def main():
                     if (test['problem'], test['split_seed'], test['seed'], test['method']) != (
                             problem, split, seed, method):
                         raise ValueError('Incorrect test identity: ' + str(folder))
+                    if grouped and (result.get('split_info') != reconstructed.split_info
+                                    or test.get('split_info') != reconstructed.split_info):
+                        raise ValueError('Partition metadata mismatch: ' + str(folder))
                     x, y = result['X'], result['y']
                     if len(x) != plan['budget'] or len(y) != plan['budget'] or x[:plan['n_init']] != design['X']:
                         raise ValueError('Incorrect budget or initial design: ' + str(folder))

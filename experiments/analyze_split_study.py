@@ -20,8 +20,11 @@ def main():
     rows, comparisons = [], []
     for problem in plan['problems']:
         differences = {method: [] for method in plan['methods'] if method != 'tt_tr'}
+        grouped = plan.get('split_model', {}).get(problem) == 'grouped_resampled_data'
+        split_ratios = []
         for split in plan['splits']:
             values = {}
+            reference_split_info = None
             for method in plan['methods']:
                 per_seed = []
                 for seed in plan.get('optimizer_seeds_by_split', {}).get(str(split), plan['seeds']):
@@ -29,6 +32,12 @@ def main():
                     design = json.loads((folder / 'design.json').read_text(encoding='utf-8'))
                     result = json.loads((folder / (method + '.json')).read_text(encoding='utf-8'))
                     test = json.loads((folder / (method + '_test.json')).read_text(encoding='utf-8'))
+                    if grouped:
+                        info = design.get('split_info')
+                        if (not info or info != result.get('split_info') or info != test.get('split_info')
+                                or (reference_split_info is not None and info != reference_split_info)):
+                            raise ValueError(f'inconsistent partition metadata: {folder}/{method}')
+                        reference_split_info = info
                     identity = (problem, split, seed, method)
                     if ((result['problem'], result['split_seed'], result['seed'], result['method']) != identity
                             or (test['problem'], test['split_seed'], test['seed'], test['method']) != identity
@@ -44,11 +53,16 @@ def main():
                         raise ValueError(f'invalid data for {identity}')
                     per_seed.append(float(test['test_loss']))
                 values[method] = statistics.mean(per_seed)
-            rows.append(dict(problem=problem, split=split, **values))
+            if grouped:
+                split_ratios.append(reference_split_info['n_test'] / reference_split_info['n_trainval'])
+            rows.append(dict(problem=problem, split=split, **values,
+                             n_trainval=reference_split_info['n_trainval'] if grouped else '',
+                             n_test=reference_split_info['n_test'] if grouped else ''))
             for method in differences:
                 differences[method].append(values['tt_tr'] - values[method])
         n = len(plan['splits'])
-        ratio = plan['test_fraction'] / (1 - plan['test_fraction'])
+        ratio = (statistics.mean(split_ratios) if grouped else
+                 plan['test_fraction'] / (1 - plan['test_fraction']))
         independent = plan.get('split_model', {}).get(problem) == 'independent_synthetic_episodes'
         factor = 1 / n if independent else 1 / n + ratio
         crit = stats.t.ppf(.975, n - 1)
@@ -71,7 +85,9 @@ def main():
                 low, high = mean - crit * se, mean + crit * se
             comparisons.append(dict(problem=problem, comparison='tt_tr minus ' + method,
                 n_splits=n, seeds_per_split=len(plan['seeds']), mean_difference=mean,
-                split_model='independent_synthetic_episodes' if independent else 'resampled_data',
+                split_model=('independent_synthetic_episodes' if independent else
+                             'grouped_resampled_data' if grouped else 'resampled_data'),
+                test_to_trainval_ratio=ratio if not independent else None,
                 split_sd=sd, corrected_se=se, t=statistic, p_uncorrected=p,
                 ci95_uncorrected=[low, high], effective_n_heuristic=1 / factor,
                 detectable_effect_in_split_sd_80pct=detectable))

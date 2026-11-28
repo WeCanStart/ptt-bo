@@ -7,6 +7,19 @@ from pttbo.applied import get_applied_problem
 
 
 class AppliedTests(unittest.TestCase):
+    def test_uci_grouped_splits_are_reproducible_and_disjoint(self):
+        for name in ('uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete'):
+            with self.subTest(name=name):
+                p = get_applied_problem(name, split_seed=600)
+                same = get_applied_problem(name, split_seed=600)
+                np.testing.assert_array_equal(p.test, same.test)
+                self.assertFalse(set(p.groups[p.train]) & set(p.groups[p.val]))
+                self.assertFalse(set(p.groups[p.trainval]) & set(p.groups[p.test]))
+                self.assertTrue(np.isfinite(p(np.full((1, p.d), .5))).all())
+                self.assertTrue(np.isfinite(p.score_test(np.full(p.d, .5))))
+                self.assertEqual(p.split_info['n_trainval'] + p.split_info['n_test'], len(p.y))
+                self.assertEqual(len(p.data_sha256), 64)
+
     def test_pendulum_split_episodes_are_reproducible_and_disjoint(self):
         first = get_applied_problem('pendulum', split_seed=5000)
         again = get_applied_problem('pendulum', split_seed=5000)

@@ -10,6 +10,7 @@ import sys
 import time
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))
 RUNNER = ROOT / 'experiments' / 'run_baseline.py'
 FILES = ('experiments/run_split_study.py', 'experiments/analyze_split_study.py',
          'experiments/run_baseline.py', 'pttbo/applied.py',
@@ -37,8 +38,9 @@ def main():
     problems, methods = args.problems.split(','), args.methods.split(',')
     if (not splits or not seeds or min(splits + seeds) < 0 or len(set(splits)) != len(splits)
             or len(set(seeds)) != len(seeds) or len(set(problems)) != len(problems)
-            or len(set(methods)) != len(methods) or not set(problems) <= {'hgb_digits', 'hgb_breast', 'pendulum'}
-            or not set(methods) <= {'random', 'tt_tr', 'bt_turbo'}
+            or len(set(methods)) != len(methods) or not set(problems) <= {'hgb_digits', 'hgb_breast', 'pendulum',
+                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete'}
+            or not set(methods) <= {'random', 'tt_tr', 'bt_turbo', 'bt_logei'}
             or not 2 <= args.n_init <= args.budget or args.workers < 1):
         parser.error('invalid study parameters')
     seeds_by_split = {str(split): [seed + 10000 * split for seed in seeds] for split in splits}
@@ -59,7 +61,11 @@ def main():
     datasets = {'hgb_digits': load_digits, 'hgb_breast': load_breast_cancer}
     data_hash = {}
     for name in problems:
-        if name != 'pendulum':
+        if name.startswith('uci_'):
+            from pttbo.applied import UCIRegressionProblem
+            data_file = ROOT / 'data' / 'uci_independent' / UCIRegressionProblem.FILES[name.removeprefix('uci_')]
+            data_hash[name] = digest(data_file)
+        elif name != 'pendulum':
             dataset = datasets[name]()
             data_hash[name] = hashlib.sha256(dataset.data.tobytes() + dataset.target.tobytes()).hexdigest()
     plan = dict(kind='exploratory_paired_split_study', problems=problems, methods=methods,
@@ -67,6 +73,7 @@ def main():
                 n_init=args.n_init, budget=args.budget,
                 test_fraction=0.2, versions=json.loads(versions.stdout),
                 split_model={name: ('independent_synthetic_episodes' if name == 'pendulum'
+                                    else 'grouped_resampled_data' if name.startswith('uci_')
                                     else 'resampled_data') for name in problems},
                 code_sha256={name: digest(ROOT / name) for name in FILES}, data_sha256=data_hash,
                 heldout_rule='argmin validation after all optimization jobs')
@@ -106,6 +113,8 @@ def main():
                  record['n_init'], record['budget']) != (problem, split, seed, method, args.n_init, args.budget)
                     or len(record['y']) != args.budget or record['X'][:args.n_init] != d['X']):
                 raise ValueError(f'result mismatch: {result}')
+            if record.get('split_info') != d.get('split_info'):
+                raise ValueError(f'partition metadata mismatch: {result}')
         return unit
 
     started = time.time()
@@ -127,7 +136,8 @@ def main():
         record = json.loads(result.read_text(encoding='utf-8'))
         index = data['selected_index']
         if ((data['problem'], data['split_seed'], data['seed'], data['method']) != job
-                or data['validation_loss'] != min(record['y']) or record['y'][index] != min(record['y'])):
+                or data['validation_loss'] != min(record['y']) or record['y'][index] != min(record['y'])
+                or data.get('split_info') != record.get('split_info')):
             raise ValueError(f'held-out mismatch: {target}')
         return job
 

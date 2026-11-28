@@ -5,6 +5,7 @@ for the final selected configuration only, not for use by an optimizer.
 """
 import os
 import sys
+from pathlib import Path
 import numpy as np
 
 
@@ -86,6 +87,77 @@ class ClassifierProblem:
         model = HistGradientBoostingClassifier(**self.params(u))
         model.fit(self.X[train], self.y[train])
         return float(np.mean(model.predict(self.X[val]) != self.y[val]))
+
+    def __call__(self, U):
+        return np.array([self._loss(u, self.train, self.val) for u in _arrays(U, self.d)])
+
+    def score_test(self, u):
+        return self._loss(_arrays(u, self.d)[0], self.trainval, self.test)
+
+
+class UCIRegressionProblem:
+    """Grouped train/validation/test splits for four previously unused UCI datasets."""
+    d, fopt = 6, None
+    FILES = {'airfoil': 'airfoil.dat', 'wine_red': 'winequality-red.csv',
+             'abalone': 'abalone.data', 'concrete': 'concrete.csv'}
+
+    def __init__(self, dataset, split_seed):
+        import hashlib
+        import pandas as pd
+        from sklearn.model_selection import GroupShuffleSplit
+        if split_seed is None:
+            raise ValueError('UCI tasks require an explicit split_seed')
+        self.name = 'uci_' + dataset
+        path = Path(__file__).resolve().parents[1] / 'data' / 'uci_independent' / self.FILES[dataset]
+        self.data_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
+        if dataset == 'airfoil':
+            frame = pd.read_csv(path, sep='\t', header=None)
+            features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
+            keys = features.iloc[:, 1:5]  # one tunnel condition across frequency sweeps
+        elif dataset == 'wine_red':
+            frame = pd.read_csv(path, sep=';')
+            features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
+            keys = features  # identical physicochemical measurements stay together
+        elif dataset == 'abalone':
+            frame = pd.read_csv(path, header=None)
+            features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
+            keys = features  # identical individuals cannot cross partitions
+            if not set(features.iloc[:, 0]) <= {'M', 'F', 'I'}:
+                raise ValueError('Unexpected abalone sex category')
+            features = pd.concat([pd.DataFrame({f'sex_{c}': (features.iloc[:, 0] == c).astype(float)
+                                                for c in ('M', 'F', 'I')}),
+                                  features.iloc[:, 1:].reset_index(drop=True)], axis=1)
+        else:
+            frame = pd.read_csv(path)
+            features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
+            keys = features.iloc[:, :7]  # same mixture at different ages stays together
+        self.X = np.asarray(features, dtype=float)
+        self.y = np.asarray(target, dtype=float)
+        if not np.isfinite(self.X).all() or not np.isfinite(self.y).all():
+            raise ValueError('Dataset contains nonfinite values')
+        self.groups = pd.factorize(pd.MultiIndex.from_frame(keys), sort=True)[0]
+        outer = GroupShuffleSplit(n_splits=1, test_size=.2, random_state=split_seed)
+        self.trainval, self.test = next(outer.split(self.X, self.y, self.groups))
+        inner = GroupShuffleSplit(n_splits=1, test_size=.25, random_state=split_seed + 1)
+        a, b = next(inner.split(self.X[self.trainval], self.y[self.trainval], self.groups[self.trainval]))
+        self.train, self.val = self.trainval[a], self.trainval[b]
+        self.split_info = dict(n_train=len(self.train), n_validation=len(self.val),
+                               n_trainval=len(self.trainval), n_test=len(self.test),
+                               n_groups=int(len(np.unique(self.groups))),
+                               n_trainval_groups=int(len(np.unique(self.groups[self.trainval]))),
+                               n_test_groups=int(len(np.unique(self.groups[self.test]))),
+                               data_sha256=self.data_sha256)
+        if set(self.groups[self.trainval]) & set(self.groups[self.test]) or set(self.groups[self.train]) & set(self.groups[self.val]):
+            raise RuntimeError('group leakage between partitions')
+
+    def _loss(self, u, train, val):
+        from sklearn.ensemble import HistGradientBoostingRegressor
+        model = HistGradientBoostingRegressor(**ClassifierProblem.params(u))
+        model.fit(self.X[train], self.y[train])
+        variance = float(np.var(self.y[train]))
+        if variance <= 0:
+            raise ValueError('Training target variance must be positive')
+        return float(np.mean((model.predict(self.X[val]) - self.y[val]) ** 2) / variance)
 
     def __call__(self, U):
         return np.array([self._loss(u, self.train, self.val) for u in _arrays(U, self.d)])
@@ -205,8 +277,11 @@ class PendulumControl:
 def get_applied_problem(name, split_seed=None):
     if split_seed is not None and (not isinstance(split_seed, int) or not 0 <= split_seed < 2**32 - 1):
         raise ValueError('split_seed must be an integer between 0 and 2**32-2')
-    if split_seed is not None and name not in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum'):
+    if split_seed is not None and name not in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum',
+                                                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete'):
         raise ValueError('split_seed is not supported for this problem')
+    if name in ('uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete'):
+        return UCIRegressionProblem(name.removeprefix('uci_'), split_seed=split_seed)
     if name in ('lasso_diabetes', 'lasso_breast'):
         return WeightedLassoProblem(name.removeprefix('lasso_'), split_seed=split_seed)
     if name in ('hgb_breast', 'hgb_digits'):

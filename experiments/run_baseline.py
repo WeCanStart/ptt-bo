@@ -27,7 +27,8 @@ PROBLEMS = {
     'levy20': ('levy', 20, {}), 'branin': ('branin', None, {}),
 }
 APPLIED = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_soft', 'pendulum',
-           'cu6_emt', 'lassobench_diabetes', 'lassobench_breast')
+           'cu6_emt', 'lassobench_diabetes', 'lassobench_breast',
+           'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete')
 
 
 def problem_for(name, split_seed=None):
@@ -206,7 +207,8 @@ def main():
         value = p.score_test(data['X'][index])
         save_new(args.output, dict(problem=data['problem'], method=data['method'], seed=data['seed'],
                                    split_seed=data.get('split_seed'), selected_index=index,
-                                   validation_loss=data['y'][index], test_loss=value))
+                                   validation_loss=data['y'][index], test_loss=value,
+                                   split_info=getattr(p, 'split_info', None)))
         print(f'Held-out loss: {value:.6g}; saved {args.output}', flush=True)
         return
     if args.command == 'prepare':
@@ -217,6 +219,7 @@ def main():
         X = qmc.Sobol(p.d, scramble=True, seed=args.seed).random_base2(m)[:args.n_init]
         initial_y = p(X)
         save_new(args.output, dict(problem=args.problem, seed=args.seed, split_seed=args.split_seed, n_init=args.n_init,
+                                   split_info=getattr(p, 'split_info', None),
                                    X=X.tolist(), initial_y=np.asarray(initial_y).tolist()))
         print(f'Created {args.output}', flush=True)
         return
@@ -276,7 +279,8 @@ def main():
     code_hashes = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in
                    ('experiments/run_baseline.py', 'pttbo/functions.py', 'pttbo/applied.py', 'pttbo/bo.py',
                     'pttbo/bo_botorch.py', 'pttbo/infer.py', 'pttbo/tt.py')}
-    record = dict(problem=data['problem'], method=args.method, seed=seed, split_seed=split_seed, n_init=len(X), budget=args.budget,
+    record = dict(problem=data['problem'], method=args.method, seed=seed, split_seed=split_seed,
+                  split_info=getattr(p, 'split_info', None), n_init=len(X), budget=args.budget,
                   X=np.asarray(result['X']).tolist(), y=np.asarray(result['y']).tolist(),
                   t=list(map(float, result['t'])), fopt=p.fopt, wall=time.time()-started,
                   settings=settings if args.method == 'saasbo' else {}, versions=versions,

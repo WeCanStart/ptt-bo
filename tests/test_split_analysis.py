@@ -60,6 +60,27 @@ class SplitAnalysisTests(unittest.TestCase):
                                if r['comparison'] == 'tt_tr minus random')
             self.assertAlmostEqual(independent['corrected_se'], math.sqrt(.25) * math.sqrt(5 / 3) * .01)
             self.assertEqual(independent['effective_n_heuristic'], 4)
+            plan['split_model'] = {'hgb_digits': 'grouped_resampled_data'}
+            (root / 'manifest.json').write_text(json.dumps(plan))
+            for split in plan['splits']:
+                for seed in plan['seeds']:
+                    folder = root / 'hgb_digits' / str(split) / str(seed)
+                    info = {'n_trainval': 80, 'n_test': 10 + split}
+                    for filename in ['design.json'] + [m + suffix for m in plan['methods']
+                                                        for suffix in ('.json', '_test.json')]:
+                        path = folder / filename
+                        record = json.loads(path.read_text())
+                        record['split_info'] = info
+                        path.write_text(json.dumps(record))
+            output3 = Path(temp) / 'grouped_summary'
+            subprocess.run([sys.executable, str(ROOT / 'experiments/analyze_split_study.py'),
+                            str(root), '--output', str(output3)], cwd=ROOT, env=env, check=True,
+                           capture_output=True)
+            grouped = next(r for r in json.loads((output3 / 'comparisons.json').read_text())
+                           if r['comparison'] == 'tt_tr minus random')
+            self.assertAlmostEqual(grouped['test_to_trainval_ratio'], 12.5 / 80)
+            self.assertAlmostEqual(grouped['corrected_se'],
+                                   math.sqrt(.25 + 12.5 / 80) * math.sqrt(5 / 3) * .01)
 
 
 if __name__ == '__main__':
