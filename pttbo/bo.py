@@ -5,6 +5,7 @@ Continuous methods: random, cmaes, gp_ei, gp_ts, tt_ts (Laplace-full TS), tt_vbt
 Discrete methods:   random, sa, protes, hgp_ts, hgp_ei (Hamming GP), tt_ts, tt_mean
 All surrogate methods share the same candidate generator / acquisition optimiser.
 """
+import copy
 import numpy as np, time
 from scipy.stats import norm, qmc
 from .tt import FourierBasis, IntegerMappedBasis, OneHotBasis, PTT
@@ -217,17 +218,50 @@ def validate_initial_design(initial_X, n_init, d, budget):
     return X.copy()
 
 
+def transport_local_warm(old, student, old_lb, old_ub, new_lb, new_ub, X, y, seed):
+    """Approximate the old physical prediction in the new coordinates/output scale.
+
+    Fit to predictions only, never additional objective calls. Independent teacher
+    probes report continuity error; a failed optimization keeps the original cores.
+    """
+    rng = np.random.default_rng(seed)
+    d = len(new_lb)
+    points = np.vstack([X, new_lb + rng.random((64, d)) * (new_ub - new_lb)])
+    check = new_lb + rng.random((32, d)) * (new_ub - new_lb)
+    oldloc = lambda z: (z - old_lb) / (old_ub - old_lb)
+    newloc = lambda z: (z - new_lb) / (new_ub - new_lb)
+    ym, ys = float(np.mean(y)), float(np.std(y) + 1e-12)
+    targets = (old.predict(oldloc(points))[0] - ym) / ys
+    phis = student._phis(newloc(points))
+    cores, _ = student._map(phis, targets, beta=1000., alpha=student.alpha0,
+                            init=[w.copy() for w in old.ptt.means], maxiter=100)
+    orig = PTT(old.ptt.means, None, student.bases)
+    moved = PTT(cores, None, student.bases)
+    before_train = np.mean((orig.mean(Phis=phis) - targets) ** 2)
+    after_train = np.mean((moved.mean(Phis=phis) - targets) ** 2)
+    accepted = bool(np.isfinite(after_train) and after_train < before_train)
+    warm = copy.copy(old)
+    warm.ptt = moved if accepted else orig
+    cphis = student._phis(newloc(check))
+    truth = (old.predict(oldloc(check))[0] - ym) / ys
+    before = float(np.sqrt(np.mean((orig.mean(Phis=cphis) - truth) ** 2)))
+    after = float(np.sqrt(np.mean((warm.ptt.mean(Phis=cphis) - truth) ** 2)))
+    return warm, dict(before=before, after=after, accepted=accepted)
+
+
 def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='anova', log=False,
            beta_every=15, tt_kw=None, warp=False, noisy=False, tr=False, n_min_local=20, initial_X=None,
            tr_sd_scale=1.0, tr_cold=False, tr_beta_early=False, tr_integer_bounds=None,
-           tr_multiscale=False):
+           tr_multiscale=False, tr_transport=False):
     """warp : fit surrogates to power_warp(y) instead of y (EI computed in the warped scale)
     noisy: EI incumbent = min of the posterior mean over evaluated points (plug-in EI) instead of min observed y
     tr   : (PTT methods) TuRBO-style trust region with a LOCAL PTT fitted in TR coordinates (see below)"""
     if not np.isfinite(tr_sd_scale) or tr_sd_scale <= 0:
         raise ValueError('tr_sd_scale must be finite and positive')
-    if tr_multiscale and (not tr or tr_cold or tr_beta_early or tr_integer_bounds is not None):
+    if tr_multiscale and (not tr or tr_cold or tr_beta_early or tr_integer_bounds is not None or tr_transport):
         raise ValueError('multiscale is implemented only as an isolated TR ablation')
+    if tr_transport and (not tr or tr_cold or tr_integer_bounds is not None):
+        raise ValueError('transport requires ordinary warm-started TR')
     rng = np.random.default_rng(seed)
     d = prob.d
     f = lambda U: prob(U)
@@ -246,6 +280,7 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
     it = 0
     trs = TrustRegion(d) if tr else None
     tr_log = []
+    transport_log = []
     while len(y) < budget:
         t0 = time.time()
         C = cont_candidates(X, y, rng)
@@ -339,11 +374,17 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
                 else:
                     m = PTTRegressor(B, method=tm, **kw)
                     early = tr_beta_early and inside.sum() >= 12 and not getattr(model, '_beta_selected_at_12', False)
-                    m.fit(loc(X[inside]), yfit[inside], warm=model,
+                    warm = model
+                    if tr_transport and model is not None:
+                        warm, audit = transport_local_warm(model, m, *model._tr_bounds, mlb, mub,
+                                                           X[inside], yfit[inside], seed + 1000003 * it)
+                        transport_log.append(audit)
+                    m.fit(loc(X[inside]), yfit[inside], warm=warm,
                           reselect_beta=(model is None or it % beta_every == 0 or early), warm_cores=not tr_cold)
                     m._beta_selected_at_12 = (getattr(model, '_beta_selected_at_12', False)
                                                or (inside.sum() >= 12 and (model is None or it % beta_every == 0 or early)))
                     model = m
+                    model._tr_bounds = (mlb.copy(), mub.copy())
                     best = float(np.min(m.predict(loc(X[inside]))[0])) if noisy else float(yfit.min())
                 n_c = 2000  # TuRBO-style candidates: perturb a random subset of coordinates of the incumbent
                 P = tlb + (tub - tlb) * rng.random((n_c, d))
@@ -396,6 +437,8 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
     if tr:
         out['tr'] = tr_log
         out['tr_restarts'] = trs.n_restarts
+        if tr_transport:
+            out['transport'] = transport_log
     return out
 
 

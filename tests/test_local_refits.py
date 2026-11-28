@@ -48,6 +48,19 @@ class LocalRefitTests(unittest.TestCase):
         self.assertEqual(FakeModel.scales, [.15, .50, .15, .50])
         self.assertEqual([initial for _, initial, _, _ in FakeModel.calls], [True, True, False, False])
 
+    def test_transport_produces_finite_diagnostics_without_extra_objective_calls(self):
+        class CountedProblem(Problem):
+            calls = 0
+            def __call__(self, x):
+                self.calls += len(x)
+                return super().__call__(x)
+        problem = CountedProblem()
+        result = run_bo(problem, 'tt_eilf', 10, 8, 3, rank=2, tr=True, tr_transport=True)
+        self.assertEqual(problem.calls, 10)
+        self.assertEqual(len(result['transport']), 1)
+        self.assertTrue(np.isfinite(result['transport'][0]['before']))
+        self.assertTrue(np.isfinite(result['transport'][0]['after']))
+
 
 if __name__ == '__main__':
     unittest.main()

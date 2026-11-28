@@ -174,7 +174,7 @@ def main():
     prep.add_argument('--output', type=Path, required=True)
     run = sub.add_parser('run')
     run.add_argument('--design', type=Path, required=True)
-    run.add_argument('--method', choices=['tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
+    run.add_argument('--method', choices=['tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'tt_tr_transport', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
     run.add_argument('--budget', type=int, required=True)
     run.add_argument('--output', type=Path, required=True)
     run.add_argument('--saas-warmup', type=int, default=512)
@@ -265,7 +265,7 @@ def main():
         elif args.method == 'saasbo':
             result = run_saas(objective, X, args.budget, seed, args.saas_warmup, args.saas_samples,
                               args.saas_thinning, args.saas_max_tree_depth)
-        elif args.method in ('tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale'):
+        elif args.method in ('tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'tt_tr_transport'):
             from pttbo.bo import run_bo
             if args.method == 'tt_tr_mixed' and not data['problem'].startswith('uci_'):
                 raise ValueError('mixed integer bounds currently defined only for UCI HGB tasks')
@@ -276,7 +276,7 @@ def main():
                             tr_beta_early=args.method in ('tt_tr_beta12', 'tt_tr_cold_beta12'),
                             tr_integer_bounds=[None, None, (40, 150), (5, 40), (5, 50), (64, 255)]
                             if args.method == 'tt_tr_mixed' else None,
-                            tr_multiscale=args.method == 'tt_tr_multiscale')
+                            tr_multiscale=args.method == 'tt_tr_multiscale', tr_transport=args.method == 'tt_tr_transport')
         else:
             from pttbo.bo_botorch import run_botorch
             result = run_botorch(objective, args.method, args.budget, len(X), seed, initial_X=X)
@@ -304,11 +304,13 @@ def main():
                   settings=settings if args.method == 'saasbo' else ({'tr_sd_scale': 0.5} if args.method == 'tt_tr_sd05' else
                     {'integer_bounds': [None, None, [40, 150], [5, 40], [5, 50], [64, 255]]} if args.method == 'tt_tr_mixed' else
                     {'ell': [0.15, 0.50], 'weights': [0.5, 0.5]} if args.method == 'tt_tr_multiscale' else
+                    {'transport_probes': 64, 'transport_check': 32, 'transport_maxiter': 100} if args.method == 'tt_tr_transport' else
                     {'tr_cold': args.method in ('tt_tr_cold', 'tt_tr_cold_beta12'), 'tr_beta_early': args.method in ('tt_tr_beta12', 'tt_tr_cold_beta12')}
                     if args.method in ('tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12') else {}), versions=versions,
                   python=platform.python_version(), platform=safe_platform(), code_sha256=code_hashes,
                   evaluator_python=args.evaluator_python,
-                  evaluator_metadata=external.metadata if external else None)
+                  evaluator_metadata=external.metadata if external else None,
+                  transport_diagnostics=result.get('transport'))
     save_new(args.output, record)
     print(f'{args.method}: best={min(record["y"]):.6g}; saved {args.output}', flush=True)
 
