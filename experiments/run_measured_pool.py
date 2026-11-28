@@ -1,4 +1,4 @@
-"""Optimize only measured configurations from Olympus agnp/photo_pce10 CSV.
+"""Optimize only measured configurations from Olympus or fixed-chain NAS CSV.
 
 The optimizer sees candidate coordinates, but outcomes only after selection.
 This is a finite-pool benchmark, not a continuous or laboratory experiment.
@@ -21,7 +21,7 @@ from pttbo.tt import FourierBasis
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--dataset', choices=('agnp', 'photo_pce10'), required=True)
+    parser.add_argument('--dataset', choices=('agnp', 'photo_pce10', 'nasbench101_chain'), required=True)
     parser.add_argument('--data', type=Path, required=True, help='Olympus dataset data.csv')
     parser.add_argument('--method', choices=('ptt_ei', 'gp_ei', 'random'), required=True)
     parser.add_argument('--seed', type=int, required=True)
@@ -33,13 +33,15 @@ def main():
         raise FileExistsError(args.output)
     started = time.time()
     table = np.loadtxt(args.data, delimiter=',', ndmin=2)
-    d, direction = (5, -1) if args.dataset == 'agnp' else (4, 1)
-    if table.shape[1] != d + 1 or not np.isfinite(table).all():
+    d, direction = {'agnp': (5, -1), 'photo_pce10': (4, 1), 'nasbench101_chain': (5, 1)}[args.dataset]
+    nas = args.dataset == 'nasbench101_chain'
+    if table.shape[1] != d + (2 if nas else 1) or not np.isfinite(table).all():
         parser.error('dataset must contain only numeric input columns followed by one measurement')
     # Repeated measurements of the exact same composition are combined into one
     # deterministic candidate; their average is revealed only when it is selected.
     raw_x, inverse, counts = np.unique(table[:, :d], axis=0, return_inverse=True, return_counts=True)
     outcomes = direction * np.bincount(inverse, weights=table[:, d]) / counts
+    heldout = np.bincount(inverse, weights=table[:, d + 1]) / counts if nas else None
     low, high = raw_x.min(axis=0), raw_x.max(axis=0)
     if np.any(high <= low):
         parser.error('candidate coordinates must have nonconstant features')
@@ -72,7 +74,7 @@ def main():
             idx = int(remain[np.argmax(ei_min(mu, sd, min(y)))])
         chosen.append(idx)
         times.append(time.time() - t0)
-    record = dict(problem='olympus_' + args.dataset, method=args.method, seed=args.seed,
+    record = dict(problem=('nasbench101_chain' if nas else 'olympus_' + args.dataset), method=args.method, seed=args.seed,
                   n_init=args.n_init, budget=args.budget, selected_indices=chosen,
                   X=Xpool[chosen].tolist(), X_original=raw_x[chosen].tolist(),
                   y=outcomes[chosen].tolist(), t=times, fopt=float(outcomes.min()),
@@ -83,6 +85,12 @@ def main():
                   code_sha256={name: hashlib.sha256((Path(__file__).resolve().parents[1] / name).read_bytes()).hexdigest()
                                for name in ('experiments/run_measured_pool.py', 'pttbo/bo.py', 'pttbo/tt.py',
                                             'pttbo/infer.py', 'pttbo/gp.py')})
+    if nas:
+        # The test accuracy is accessed once, only for the best validation architecture.
+        selected = int(np.argmin(outcomes[chosen]))
+        record['selected_index'] = selected
+        record['heldout_loss'] = float(heldout[chosen[selected]])
+        record['categorical_encoding'] = {'conv3x3-bn-relu': 0., 'conv1x1-bn-relu': .5, 'maxpool3x3': 1.}
     args.output.parent.mkdir(parents=True, exist_ok=True)
     with args.output.open('x', encoding='utf-8') as f:
         json.dump(record, f, indent=2, allow_nan=False)

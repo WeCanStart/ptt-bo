@@ -3,6 +3,8 @@
 All objectives are minimized. None has a claimed known optimum. `score_test` is
 for the final selected configuration only, not for use by an optimizer.
 """
+import os
+import sys
 import numpy as np
 
 
@@ -112,6 +114,55 @@ class LennardJonesCluster:
         return np.asarray(result)
 
 
+class CopperClusterEMT:
+    """Six Cu atoms under ASE EMT (eV), with an explicit short-distance penalty."""
+    name, d, fopt = 'cu6_emt', 15, None
+
+    def __call__(self, U):
+        from ase import Atoms
+        from ase.calculators.emt import EMT
+        result = []
+        for u in _arrays(U, self.d):
+            xyz = np.vstack((np.zeros((1, 3)), (u.reshape(5, 3) - .5) * 6.0))
+            i, j = np.triu_indices(6, 1)
+            min_dist = np.linalg.norm(xyz[i] - xyz[j], axis=1).min()
+            if min_dist < .8:
+                result.append(float(1000. + 1000. * (.8 - min_dist) ** 2))
+            else:
+                atoms = Atoms('Cu6', positions=xyz)
+                atoms.calc = EMT()
+                result.append(float(atoms.get_potential_energy()))
+        return np.asarray(result)
+
+
+class OfficialLassoBench:
+    """Official LassoBench RealBenchmark, loaded lazily in its own environment."""
+    fopt = None
+
+    def __init__(self, dataset):
+        self.name = 'lassobench_' + dataset
+        self.d = {'diabetes': 8, 'breast': 10}[dataset]
+        self.dataset = {'diabetes': 'Diabetes', 'breast': 'Breast_cancer'}[dataset]
+        self._instance = None
+
+    def _get(self):
+        if self._instance is None:
+            source = os.environ.get('LASSOBENCH_ROOT')
+            if source and source not in sys.path:
+                sys.path.insert(0, source)
+            from LassoBench import RealBenchmark
+            self._instance = RealBenchmark(pick_data=self.dataset, seed=42)
+            if self._instance.n_features != self.d:
+                raise RuntimeError('Unexpected official LassoBench dimensionality')
+        return self._instance
+
+    def __call__(self, U):
+        return np.asarray([self._get().evaluate(2 * u - 1) for u in _arrays(U, self.d)], dtype=float)
+
+    def score_test(self, u):
+        return float(self._get().test(2 * _arrays(u, self.d)[0] - 1)['mspe'])
+
+
 class PendulumControl:
     """Gymnasium Pendulum-v1: deterministic average over fixed optimization seeds."""
     name, d, fopt = 'pendulum', 6, None
@@ -152,6 +203,10 @@ def get_applied_problem(name):
         return ClassifierProblem(name.removeprefix('hgb_'))
     if name == 'lj6_soft':
         return LennardJonesCluster()
+    if name == 'cu6_emt':
+        return CopperClusterEMT()
+    if name in ('lassobench_diabetes', 'lassobench_breast'):
+        return OfficialLassoBench(name.removeprefix('lassobench_'))
     if name == 'pendulum':
         return PendulumControl()
     raise ValueError(name)

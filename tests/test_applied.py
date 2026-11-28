@@ -1,3 +1,4 @@
+import os
 import unittest
 
 import numpy as np
@@ -38,6 +39,26 @@ class AppliedTests(unittest.TestCase):
         p = get_applied_problem('lj6_soft')
         with self.assertRaises(ValueError):
             p(np.full((1, p.d), 1.01))
+
+    def test_copper_energy_and_close_contact_penalty(self):
+        p = get_applied_problem('cu6_emt')
+        xyz = np.array([[2.5, 0, 0], [0, 2.5, 0], [0, 0, 2.5], [-2.5, 0, 0], [0, -2.5, 0]])
+        u = (xyz / 6.0 + .5).reshape(1, -1)
+        from ase import Atoms
+        from ase.calculators.emt import EMT
+        atoms = Atoms('Cu6', positions=np.vstack((np.zeros((1, 3)), xyz)), calculator=EMT())
+        self.assertAlmostEqual(p(u)[0], atoms.get_potential_energy(), places=10)
+        self.assertGreaterEqual(p(np.full((1, 15), .5))[0], 1000.)
+
+    @unittest.skipUnless(os.environ.get('LASSOBENCH_ROOT') and os.environ.get('LIBSVMDATA_HOME'),
+                         'official LassoBench environment not configured')
+    def test_official_lassobench_adapter(self):
+        import sys
+        sys.path.insert(0, os.environ['LASSOBENCH_ROOT'])
+        from LassoBench import RealBenchmark
+        p = get_applied_problem('lassobench_diabetes')
+        expected = RealBenchmark(pick_data='Diabetes', seed=42).evaluate(np.zeros(p.d))
+        self.assertAlmostEqual(p(np.full((1, p.d), .5))[0], expected, places=10)
 
 
 if __name__ == '__main__':

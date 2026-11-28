@@ -23,7 +23,8 @@ def main():
                 continue
             r = json.loads(path.read_text(encoding='utf-8'))
             testpath = path.with_name(method + '_test.json')
-            if problem in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum') and not testpath.exists():
+            if problem in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum',
+                           'lassobench_diabetes', 'lassobench_breast') and not testpath.exists():
                 missing.append(str(testpath))
                 continue
             test = json.loads(testpath.read_text(encoding='utf-8'))['test_loss'] if testpath.exists() else ''

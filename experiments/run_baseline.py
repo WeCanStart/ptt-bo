@@ -26,7 +26,8 @@ PROBLEMS = {
     'rosenbrock20': ('rosenbrock', 20, {}), 'dixonprice20': ('dixonprice', 20, {}),
     'levy20': ('levy', 20, {}), 'branin': ('branin', None, {}),
 }
-APPLIED = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_soft', 'pendulum')
+APPLIED = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_soft', 'pendulum',
+           'cu6_emt', 'lassobench_diabetes', 'lassobench_breast')
 
 
 def problem_for(name):
@@ -178,7 +179,7 @@ def main():
                 request = json.loads(line)
                 if isinstance(request, dict) and request.get('metadata'):
                     info = {'python': platform.python_version()}
-                    for package in ('numpy', 'scipy', 'scikit-learn', 'gymnasium'):
+                    for package in ('numpy', 'scipy', 'scikit-learn', 'gymnasium', 'ase', 'celer', 'sparse_ho', 'libsvmdata'):
                         try:
                             info[package] = version(package)
                         except PackageNotFoundError:
@@ -256,7 +257,7 @@ def main():
     if isinstance(objective, CheckedObjective) and not objective.checked:
         raise RuntimeError('method did not evaluate its initial design')
     versions = {}
-    for name in ('numpy', 'scipy', 'scikit-learn', 'gymnasium', 'torch', 'botorch', 'gpytorch', 'jax', 'jaxlib', 'numpyro', 'HEBO', 'pymoo'):
+    for name in ('numpy', 'scipy', 'scikit-learn', 'gymnasium', 'ase', 'celer', 'sparse_ho', 'libsvmdata', 'torch', 'botorch', 'gpytorch', 'jax', 'jaxlib', 'numpyro', 'HEBO', 'pymoo'):
         try:
             versions[name] = version(name)
         except PackageNotFoundError:

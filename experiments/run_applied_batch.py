@@ -11,6 +11,7 @@ import time
 
 ROOT = Path(__file__).resolve().parents[1]
 CONTINUOUS = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_soft', 'pendulum')
+ADDITIONAL = ('cu6_emt', 'lassobench_diabetes', 'lassobench_breast')
 POOLS = ('agnp', 'photo_pce10')
 METHODS = ('random', 'tt_tr', 'bt_turbo', 'bt_logei', 'hebo', 'saasbo')
 POOL_METHODS = ('random', 'ptt_ei', 'gp_ei')
@@ -25,6 +26,9 @@ def main():
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--hebo-python', required=True)
     ap.add_argument('--olympus', type=Path, required=True, help='Path to Olympus checkout')
+    ap.add_argument('--lasso-python', help='Python for official LassoBench evaluator')
+    ap.add_argument('--lassobench-root', type=Path, help='Official LassoBench checkout')
+    ap.add_argument('--libsvm-home', type=Path, help='libsvmdata cache directory')
     ap.add_argument('--seeds', default='0,1')
     ap.add_argument('--n-init', type=int, default=8)
     ap.add_argument('--budget', type=int, default=20)
@@ -40,7 +44,7 @@ def main():
         if len(set(selected)) != len(selected) or set(selected) - set(available):
             ap.error(f'invalid or duplicate {label}')
         return selected
-    problems = selection(args.problems, CONTINUOUS, 'problems')
+    problems = selection(args.problems, CONTINUOUS + ADDITIONAL, 'problems')
     methods = selection(args.methods, METHODS, 'methods')
     pool_names = selection(args.pools, POOLS, 'pools')
     pool_methods = selection(args.pool_methods, POOL_METHODS, 'pool methods')
@@ -59,6 +63,14 @@ def main():
             ap.error(f'data not found: {path}')
     if not Path(args.hebo_python).is_file():
         ap.error(f'HEBO Python not found: {args.hebo_python}')
+    official_lasso = any(p.startswith('lassobench_') for p in problems)
+    if official_lasso:
+        if not args.lasso_python or not Path(args.lasso_python).is_file():
+            ap.error('official LassoBench requires --lasso-python')
+        if not args.lassobench_root or not (args.lassobench_root / 'LassoBench/LassoBench.py').is_file():
+            ap.error('official LassoBench requires --lassobench-root')
+        if not args.libsvm_home or not args.libsvm_home.is_dir():
+            ap.error('official LassoBench requires --libsvm-home')
     files = ('experiments/run_applied_batch.py', 'experiments/run_baseline.py', 'experiments/run_measured_pool.py',
              'pttbo/applied.py', 'pttbo/functions.py', 'pttbo/bo.py', 'pttbo/bo_botorch.py',
              'pttbo/tt.py', 'pttbo/infer.py', 'pttbo/gp.py')
@@ -66,14 +78,21 @@ def main():
                       "names=['numpy','scipy','scikit-learn','gymnasium','torch','gpytorch']; "
                       "print(json.dumps({'python':platform.python_version(),**{n:m.version(n) for n in names}}))")
     env_versions = {}
-    for name, python in (('ttgp', sys.executable), ('hebo', args.hebo_python)):
+    interpreters = [('ttgp', sys.executable), ('hebo', args.hebo_python)]
+    if official_lasso:
+        interpreters.append(('lassobench', args.lasso_python))
+    for name, python in interpreters:
         result = subprocess.run([python, '-c', version_script], capture_output=True, text=True, check=True)
         env_versions[name] = json.loads(result.stdout)
     plan = dict(kind='exploratory', problems=problems, pools=pool_names, methods=methods, pool_methods=pool_methods,
                 seeds=seeds, n_init=args.n_init, budget=args.budget, evaluator=sys.executable,
                 hebo_python=str(Path(args.hebo_python).resolve()), code_sha256={p: digest(ROOT / p) for p in files},
                 data_sha256={p: digest(f) for p, f in pools.items()}, environments=env_versions,
-                heldout_rule='score argmin(validation loss) once per run after all optimization jobs finish')
+                heldout_rule='score argmin(validation loss) once per run after all optimization jobs finish',
+                lasso_source_sha256=digest(args.lassobench_root / 'LassoBench/LassoBench.py') if official_lasso else None,
+                lasso_raw_sha256={p: digest(args.libsvm_home / (name + '.raw')) for p, name in
+                                  [('lassobench_diabetes', 'diabetes_scale'), ('lassobench_breast', 'breast-cancer_scale')]
+                                  if p in problems} if official_lasso else {})
     plan = json.loads(json.dumps(plan))
     manifest = output / 'manifest.json'
     if manifest.exists():
@@ -86,6 +105,9 @@ def main():
     for key in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS', 'NUMEXPR_NUM_THREADS'):
         env[key] = '1'
     env.update(MKL_THREADING_LAYER='SEQUENTIAL', PYTHONIOENCODING='utf-8', JAX_PLATFORMS='cpu')
+    if official_lasso:
+        env['LIBSVMDATA_HOME'] = str(args.libsvm_home.resolve())
+        env['LASSOBENCH_ROOT'] = str(args.lassobench_root.resolve())
     jobs = []
     for problem in problems:
         for seed in seeds:
@@ -97,7 +119,8 @@ def main():
                 if (d['problem'], d['seed'], d['n_init']) != (problem, seed, args.n_init):
                     raise SystemExit(f'Design mismatch: {design}')
             else:
-                cmd = [sys.executable, str(ROOT / 'experiments/run_baseline.py'), 'prepare', '--problem', problem,
+                prep_python = args.lasso_python if problem.startswith('lassobench_') else sys.executable
+                cmd = [prep_python, str(ROOT / 'experiments/run_baseline.py'), 'prepare', '--problem', problem,
                        '--seed', str(seed), '--n-init', str(args.n_init), '--output', str(design)]
                 print(f'Preparing {problem} seed={seed}', flush=True)
                 subprocess.run(cmd, cwd=ROOT, env=env, check=True)
@@ -106,7 +129,9 @@ def main():
                 python = args.hebo_python if method == 'hebo' else sys.executable
                 cmd = [python, str(ROOT / 'experiments/run_baseline.py'), 'run', '--design', str(design),
                        '--method', method, '--budget', str(args.budget), '--output', str(target)]
-                if method == 'hebo':
+                if problem.startswith('lassobench_'):
+                    cmd.extend(['--evaluator-python', args.lasso_python])
+                elif method == 'hebo':
                     cmd.extend(['--evaluator-python', sys.executable])
                 jobs.append((problem, seed, method, target, cmd))
     for problem in pool_names:
@@ -149,14 +174,16 @@ def main():
     if failures:
         print('Incomplete; inspect logs:\n' + '\n'.join(failures), flush=True)
         raise SystemExit(1)
-    score_jobs = [j for j in jobs if j[0] in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum')]
+    score_jobs = [j for j in jobs if j[0] in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum',
+                                              'lassobench_diabetes', 'lassobench_breast')]
     def score(job):
         problem, seed, method, target, _ = job
         test_out = target.with_name(method + '_test.json')
         if test_out.exists():
             r = json.loads(test_out.read_text(encoding='utf-8'))
             return job, 'SKIPPED' if (r['problem'], r['method'], r['seed']) == (problem, method, seed) else 'INVALID'
-        cmd = [sys.executable, str(ROOT / 'experiments/run_baseline.py'), 'score-test',
+        score_python = args.lasso_python if problem.startswith('lassobench_') else sys.executable
+        cmd = [score_python, str(ROOT / 'experiments/run_baseline.py'), 'score-test',
                '--result', str(target), '--output', str(test_out)]
         with test_out.with_suffix('.log').open('a', encoding='utf-8') as log:
             p = subprocess.run(cmd, cwd=ROOT, env=env, stdout=log, stderr=subprocess.STDOUT)
