@@ -99,7 +99,8 @@ class UCIRegressionProblem:
     """Grouped train/validation/test splits for four previously unused UCI datasets."""
     d, fopt = 6, None
     FILES = {'airfoil': 'airfoil.dat', 'wine_red': 'winequality-red.csv',
-             'abalone': 'abalone.data', 'concrete': 'concrete.csv'}
+             'abalone': 'abalone.data', 'concrete': 'concrete.csv',
+             'auto_mpg': 'auto_mpg.csv', 'real_estate': 'real_estate.csv', 'yacht': 'yacht_hydrodynamics.data'}
 
     def __init__(self, dataset, split_seed):
         import hashlib
@@ -108,7 +109,8 @@ class UCIRegressionProblem:
         if split_seed is None:
             raise ValueError('UCI tasks require an explicit split_seed')
         self.name = 'uci_' + dataset
-        path = Path(__file__).resolve().parents[1] / 'data' / 'uci_independent' / self.FILES[dataset]
+        folder = 'uci_ablation' if dataset in ('auto_mpg', 'real_estate', 'yacht') else 'uci_independent'
+        path = Path(__file__).resolve().parents[1] / 'data' / folder / self.FILES[dataset]
         self.data_sha256 = hashlib.sha256(path.read_bytes()).hexdigest()
         if dataset == 'airfoil':
             frame = pd.read_csv(path, sep='\t', header=None)
@@ -127,13 +129,27 @@ class UCIRegressionProblem:
             features = pd.concat([pd.DataFrame({f'sex_{c}': (features.iloc[:, 0] == c).astype(float)
                                                 for c in ('M', 'F', 'I')}),
                                   features.iloc[:, 1:].reset_index(drop=True)], axis=1)
-        else:
+        elif dataset == 'concrete':
             frame = pd.read_csv(path)
             features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
             keys = features.iloc[:, :7]  # same mixture at different ages stays together
+        elif dataset == 'auto_mpg':
+            frame = pd.read_csv(path)
+            keys = frame[['car_name']]
+            features, target = frame.iloc[:, 1:-1], frame.iloc[:, -1]
+        elif dataset == 'real_estate':
+            frame = pd.read_csv(path)
+            features, target = frame.iloc[:, 1:-1], frame.iloc[:, -1]
+            keys = features.iloc[:, -2:]  # same coordinates stay together
+        elif dataset == 'yacht':
+            frame = pd.read_csv(path, sep=r'\s+', header=None)
+            features, target = frame.iloc[:, :-1], frame.iloc[:, -1]
+            keys = features.iloc[:, :5]  # same hull across velocities
+        else:
+            raise ValueError(f'unknown UCI dataset: {dataset}')
         self.X = np.asarray(features, dtype=float)
         self.y = np.asarray(target, dtype=float)
-        if not np.isfinite(self.X).all() or not np.isfinite(self.y).all():
+        if np.isinf(self.X).any() or (dataset != 'auto_mpg' and not np.isfinite(self.X).all()) or not np.isfinite(self.y).all():
             raise ValueError('Dataset contains nonfinite values')
         self.groups = pd.factorize(pd.MultiIndex.from_frame(keys), sort=True)[0]
         outer = GroupShuffleSplit(n_splits=1, test_size=.2, random_state=split_seed)
@@ -278,9 +294,10 @@ def get_applied_problem(name, split_seed=None):
     if split_seed is not None and (not isinstance(split_seed, int) or not 0 <= split_seed < 2**32 - 1):
         raise ValueError('split_seed must be an integer between 0 and 2**32-2')
     if split_seed is not None and name not in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum',
-                                                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete'):
+                                                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete',
+                                                'uci_auto_mpg', 'uci_real_estate', 'uci_yacht'):
         raise ValueError('split_seed is not supported for this problem')
-    if name in ('uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete'):
+    if name in ('uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete', 'uci_auto_mpg', 'uci_real_estate', 'uci_yacht'):
         return UCIRegressionProblem(name.removeprefix('uci_'), split_seed=split_seed)
     if name in ('lasso_diabetes', 'lasso_breast'):
         return WeightedLassoProblem(name.removeprefix('lasso_'), split_seed=split_seed)

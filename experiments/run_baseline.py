@@ -29,7 +29,8 @@ PROBLEMS = {
 }
 APPLIED = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_soft', 'pendulum',
            'cu6_emt', 'lassobench_diabetes', 'lassobench_breast',
-           'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete')
+           'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete',
+           'uci_auto_mpg', 'uci_real_estate', 'uci_yacht')
 
 
 def safe_platform():
@@ -173,7 +174,7 @@ def main():
     prep.add_argument('--output', type=Path, required=True)
     run = sub.add_parser('run')
     run.add_argument('--design', type=Path, required=True)
-    run.add_argument('--method', choices=['tt_tr', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
+    run.add_argument('--method', choices=['tt_tr', 'tt_tr_sd05', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
     run.add_argument('--budget', type=int, required=True)
     run.add_argument('--output', type=Path, required=True)
     run.add_argument('--saas-warmup', type=int, default=512)
@@ -264,10 +265,11 @@ def main():
         elif args.method == 'saasbo':
             result = run_saas(objective, X, args.budget, seed, args.saas_warmup, args.saas_samples,
                               args.saas_thinning, args.saas_max_tree_depth)
-        elif args.method == 'tt_tr':
+        elif args.method in ('tt_tr', 'tt_tr_sd05'):
             from pttbo.bo import run_bo
             result = run_bo(objective, 'tt_eilf', args.budget, len(X), seed, tr=True,
-                            rank=2 if p.d > 12 else 4, initial_X=X)
+                            rank=2 if p.d > 12 else 4, initial_X=X,
+                            tr_sd_scale=0.5 if args.method == 'tt_tr_sd05' else 1.0)
         else:
             from pttbo.bo_botorch import run_botorch
             result = run_botorch(objective, args.method, args.budget, len(X), seed, initial_X=X)
@@ -292,7 +294,7 @@ def main():
                   split_info=getattr(p, 'split_info', None), n_init=len(X), budget=args.budget,
                   X=np.asarray(result['X']).tolist(), y=np.asarray(result['y']).tolist(),
                   t=list(map(float, result['t'])), fopt=p.fopt, wall=time.time()-started,
-                  settings=settings if args.method == 'saasbo' else {}, versions=versions,
+                  settings=settings if args.method == 'saasbo' else ({'tr_sd_scale': 0.5} if args.method == 'tt_tr_sd05' else {}), versions=versions,
                   python=platform.python_version(), platform=safe_platform(), code_sha256=code_hashes,
                   evaluator_python=args.evaluator_python,
                   evaluator_metadata=external.metadata if external else None)

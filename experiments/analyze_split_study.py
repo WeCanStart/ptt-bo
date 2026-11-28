@@ -13,13 +13,16 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('batch', type=Path)
     parser.add_argument('--output', type=Path, required=True)
+    parser.add_argument('--reference', default='tt_tr')
     args = parser.parse_args()
     plan = json.loads((args.batch / 'manifest.json').read_text(encoding='utf-8'))
+    if args.reference not in plan['methods']:
+        raise SystemExit('Reference method is absent from manifest.')
     if plan['kind'] != 'exploratory_paired_split_study' or len(plan['splits']) < 3:
         raise SystemExit('Need a split-study manifest and at least three splits.')
     rows, comparisons = [], []
     for problem in plan['problems']:
-        differences = {method: [] for method in plan['methods'] if method != 'tt_tr'}
+        differences = {method: [] for method in plan['methods'] if method != args.reference}
         grouped = plan.get('split_model', {}).get(problem) == 'grouped_resampled_data'
         split_ratios = []
         for split in plan['splits']:
@@ -59,7 +62,7 @@ def main():
                              n_trainval=reference_split_info['n_trainval'] if grouped else '',
                              n_test=reference_split_info['n_test'] if grouped else ''))
             for method in differences:
-                differences[method].append(values['tt_tr'] - values[method])
+                differences[method].append(values[args.reference] - values[method])
         n = len(plan['splits'])
         ratio = (statistics.mean(split_ratios) if grouped else
                  plan['test_fraction'] / (1 - plan['test_fraction']))
@@ -83,7 +86,7 @@ def main():
                 statistic = mean / se
                 p = float(2 * stats.t.sf(abs(statistic), n - 1))
                 low, high = mean - crit * se, mean + crit * se
-            comparisons.append(dict(problem=problem, comparison='tt_tr minus ' + method,
+            comparisons.append(dict(problem=problem, comparison=args.reference + ' minus ' + method,
                 n_splits=n, seeds_per_split=len(plan['seeds']), mean_difference=mean,
                 split_model=('independent_synthetic_episodes' if independent else
                              'grouped_resampled_data' if grouped else 'resampled_data'),

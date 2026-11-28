@@ -39,8 +39,8 @@ def main():
     if (not splits or not seeds or min(splits + seeds) < 0 or len(set(splits)) != len(splits)
             or len(set(seeds)) != len(seeds) or len(set(problems)) != len(problems)
             or len(set(methods)) != len(methods) or not set(problems) <= {'hgb_digits', 'hgb_breast', 'pendulum',
-                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete'}
-            or not set(methods) <= {'random', 'tt_tr', 'bt_turbo', 'bt_logei'}
+                'uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete', 'uci_auto_mpg', 'uci_real_estate', 'uci_yacht'}
+            or not set(methods) <= {'random', 'tt_tr', 'tt_tr_sd05', 'bt_turbo', 'bt_logei'}
             or not 2 <= args.n_init <= args.budget or args.workers < 1):
         parser.error('invalid study parameters')
     seeds_by_split = {str(split): [seed + 10000 * split for seed in seeds] for split in splits}
@@ -63,7 +63,9 @@ def main():
     for name in problems:
         if name.startswith('uci_'):
             from pttbo.applied import UCIRegressionProblem
-            data_file = ROOT / 'data' / 'uci_independent' / UCIRegressionProblem.FILES[name.removeprefix('uci_')]
+            dataset = name.removeprefix('uci_')
+            folder = 'uci_ablation' if dataset in ('auto_mpg', 'real_estate', 'yacht') else 'uci_independent'
+            data_file = ROOT / 'data' / folder / UCIRegressionProblem.FILES[dataset]
             data_hash[name] = digest(data_file)
         elif name != 'pendulum':
             dataset = datasets[name]()

@@ -218,10 +218,13 @@ def validate_initial_design(initial_X, n_init, d, budget):
 
 
 def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='anova', log=False,
-           beta_every=15, tt_kw=None, warp=False, noisy=False, tr=False, n_min_local=20, initial_X=None):
+           beta_every=15, tt_kw=None, warp=False, noisy=False, tr=False, n_min_local=20, initial_X=None,
+           tr_sd_scale=1.0):
     """warp : fit surrogates to power_warp(y) instead of y (EI computed in the warped scale)
     noisy: EI incumbent = min of the posterior mean over evaluated points (plug-in EI) instead of min observed y
     tr   : (PTT methods) TuRBO-style trust region with a LOCAL PTT fitted in TR coordinates (see below)"""
+    if not np.isfinite(tr_sd_scale) or tr_sd_scale <= 0:
+        raise ValueError('tr_sd_scale must be finite and positive')
     rng = np.random.default_rng(seed)
     d = prob.d
     f = lambda U: prob(U)
@@ -322,7 +325,7 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
                 mask = rng.random((n_c, d)) < min(1.0, 20.0 / d)
                 mask[np.arange(n_c), rng.integers(0, d, n_c)] = True
                 Ct = np.where(mask, P, c[None, :])
-                acq = lambda Z: -ei_min(*m.predict(loc(Z)), best)
+                acq = lambda Z: (lambda mu, sd: -ei_min(mu, tr_sd_scale * sd, best))(*m.predict(loc(Z)))
                 x, _ = refine(acq, Ct, acq(Ct), rng, n_each=60, lb=tlb, ub=tub, scale=trs.L)
                 tr_log.append([float(trs.L), int(inside.sum())])
                 method_branch = 'done'
