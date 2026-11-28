@@ -6,6 +6,9 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import numpy as np
+
+from experiments.run_baseline import CheckedObjective
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -13,6 +16,16 @@ SCRIPT = ROOT / 'experiments' / 'run_baseline.py'
 
 
 class BaselineRunnerTests(unittest.TestCase):
+    def test_inconsistent_initial_outcomes_are_rejected_immediately(self):
+        class Fake:
+            name, d, fopt = 'fake', 2, None
+            def __call__(self, X):
+                return np.ones(len(X))
+        design = np.zeros((3, 2))
+        objective = CheckedObjective(Fake(), design, [0, 0, 0])
+        with self.assertRaisesRegex(RuntimeError, 'Initial objective values differ'):
+            objective(design)
+
     def test_design_run_and_no_overwrite(self):
         env = os.environ.copy()
         for key in ('OPENBLAS_NUM_THREADS', 'OMP_NUM_THREADS', 'MKL_NUM_THREADS'):
