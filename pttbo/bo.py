@@ -7,7 +7,7 @@ All surrogate methods share the same candidate generator / acquisition optimiser
 """
 import numpy as np, time
 from scipy.stats import norm, qmc
-from .tt import FourierBasis, OneHotBasis, PTT
+from .tt import FourierBasis, IntegerMappedBasis, OneHotBasis, PTT
 from .infer import PTTRegressor
 from .gp import GPRegressor, HammingGP, ARDGP, AdditiveGP
 
@@ -219,12 +219,15 @@ def validate_initial_design(initial_X, n_init, d, budget):
 
 def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='anova', log=False,
            beta_every=15, tt_kw=None, warp=False, noisy=False, tr=False, n_min_local=20, initial_X=None,
-           tr_sd_scale=1.0, tr_cold=False, tr_beta_early=False):
+           tr_sd_scale=1.0, tr_cold=False, tr_beta_early=False, tr_integer_bounds=None,
+           tr_multiscale=False):
     """warp : fit surrogates to power_warp(y) instead of y (EI computed in the warped scale)
     noisy: EI incumbent = min of the posterior mean over evaluated points (plug-in EI) instead of min observed y
     tr   : (PTT methods) TuRBO-style trust region with a LOCAL PTT fitted in TR coordinates (see below)"""
     if not np.isfinite(tr_sd_scale) or tr_sd_scale <= 0:
         raise ValueError('tr_sd_scale must be finite and positive')
+    if tr_multiscale and (not tr or tr_cold or tr_beta_early or tr_integer_bounds is not None):
+        raise ValueError('multiscale is implemented only as an isolated TR ablation')
     rng = np.random.default_rng(seed)
     d = prob.d
     f = lambda U: prob(U)
@@ -300,7 +303,6 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
                 kw['n_sweeps'] = 4
             if tm == 'ens':
                 kw['n_ens'] = 5
-            m = PTTRegressor(B, method=tm, **kw)
             if tr:
                 # Trust-region PTT: TR box of side L around the incumbent (TuRBO-1 rules). The PTT is fitted only to
                 # points in the MODEL box (TR box enlarged x2, grown until it holds >= n_min_local points), mapped to
@@ -317,23 +319,46 @@ def run_bo(prob, method, budget, n_init, seed, rank=4, nf=5, ell=0.25, prior='an
                         break
                     s *= 1.25
                 loc = lambda Z, a=mlb, b=mub: (Z - a) / (b - a)
-                early = tr_beta_early and inside.sum() >= 12 and not getattr(model, '_beta_selected_at_12', False)
-                m.fit(loc(X[inside]), yfit[inside], warm=model,
-                      reselect_beta=(model is None or it % beta_every == 0 or early), warm_cores=not tr_cold)
-                m._beta_selected_at_12 = (getattr(model, '_beta_selected_at_12', False)
-                                           or (inside.sum() >= 12 and (model is None or it % beta_every == 0 or early)))
-                model = m
-                best = float(np.min(m.predict(loc(X[inside]))[0])) if noisy else float(yfit.min())
+                if tr_integer_bounds is not None:
+                    if len(tr_integer_bounds) != d:
+                        raise ValueError('tr_integer_bounds must match dimension')
+                    B = [IntegerMappedBasis(b, *bounds, mlb[k], mub[k]) if bounds is not None else b
+                         for k, (b, bounds) in enumerate(zip(B, tr_integer_bounds))]
+                if tr_multiscale:
+                    previous = model if model is not None else [None, None]
+                    models = []
+                    for scale_ell, old in zip((.15, .50), previous):
+                        mm = PTTRegressor([FourierBasis(nf, scale_ell) for _ in range(d)], method=tm, **kw)
+                        mm.fit(loc(X[inside]), yfit[inside], warm=old,
+                               reselect_beta=(old is None or it % beta_every == 0))
+                        models.append(mm)
+                    model = models
+                    if noisy:
+                        raise ValueError('noisy incumbent is not supported in multiscale pilot')
+                    best = float(yfit.min())
+                else:
+                    m = PTTRegressor(B, method=tm, **kw)
+                    early = tr_beta_early and inside.sum() >= 12 and not getattr(model, '_beta_selected_at_12', False)
+                    m.fit(loc(X[inside]), yfit[inside], warm=model,
+                          reselect_beta=(model is None or it % beta_every == 0 or early), warm_cores=not tr_cold)
+                    m._beta_selected_at_12 = (getattr(model, '_beta_selected_at_12', False)
+                                               or (inside.sum() >= 12 and (model is None or it % beta_every == 0 or early)))
+                    model = m
+                    best = float(np.min(m.predict(loc(X[inside]))[0])) if noisy else float(yfit.min())
                 n_c = 2000  # TuRBO-style candidates: perturb a random subset of coordinates of the incumbent
                 P = tlb + (tub - tlb) * rng.random((n_c, d))
                 mask = rng.random((n_c, d)) < min(1.0, 20.0 / d)
                 mask[np.arange(n_c), rng.integers(0, d, n_c)] = True
                 Ct = np.where(mask, P, c[None, :])
-                acq = lambda Z: (lambda mu, sd: -ei_min(mu, tr_sd_scale * sd, best))(*m.predict(loc(Z)))
+                if tr_multiscale:
+                    acq = lambda Z: -sum(ei_min(*mm.predict(loc(Z)), best) for mm in models) / len(models)
+                else:
+                    acq = lambda Z: (lambda mu, sd: -ei_min(mu, tr_sd_scale * sd, best))(*m.predict(loc(Z)))
                 x, _ = refine(acq, Ct, acq(Ct), rng, n_each=60, lb=tlb, ub=tub, scale=trs.L)
                 tr_log.append([float(trs.L), int(inside.sum())])
                 method_branch = 'done'
             else:
+                m = PTTRegressor(B, method=tm, **kw)
                 m.fit(X, yfit, warm=model, reselect_beta=(model is None or it % beta_every == 0))
                 model = m
                 best = incumbent(m, X)

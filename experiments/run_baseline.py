@@ -174,7 +174,7 @@ def main():
     prep.add_argument('--output', type=Path, required=True)
     run = sub.add_parser('run')
     run.add_argument('--design', type=Path, required=True)
-    run.add_argument('--method', choices=['tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
+    run.add_argument('--method', choices=['tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
     run.add_argument('--budget', type=int, required=True)
     run.add_argument('--output', type=Path, required=True)
     run.add_argument('--saas-warmup', type=int, default=512)
@@ -265,13 +265,18 @@ def main():
         elif args.method == 'saasbo':
             result = run_saas(objective, X, args.budget, seed, args.saas_warmup, args.saas_samples,
                               args.saas_thinning, args.saas_max_tree_depth)
-        elif args.method in ('tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12'):
+        elif args.method in ('tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale'):
             from pttbo.bo import run_bo
+            if args.method == 'tt_tr_mixed' and not data['problem'].startswith('uci_'):
+                raise ValueError('mixed integer bounds currently defined only for UCI HGB tasks')
             result = run_bo(objective, 'tt_eilf', args.budget, len(X), seed, tr=True,
                             rank=2 if p.d > 12 else 4, initial_X=X,
                             tr_sd_scale=0.5 if args.method == 'tt_tr_sd05' else 1.0,
                             tr_cold=args.method in ('tt_tr_cold', 'tt_tr_cold_beta12'),
-                            tr_beta_early=args.method in ('tt_tr_beta12', 'tt_tr_cold_beta12'))
+                            tr_beta_early=args.method in ('tt_tr_beta12', 'tt_tr_cold_beta12'),
+                            tr_integer_bounds=[None, None, (40, 150), (5, 40), (5, 50), (64, 255)]
+                            if args.method == 'tt_tr_mixed' else None,
+                            tr_multiscale=args.method == 'tt_tr_multiscale')
         else:
             from pttbo.bo_botorch import run_botorch
             result = run_botorch(objective, args.method, args.budget, len(X), seed, initial_X=X)
@@ -297,6 +302,8 @@ def main():
                   X=np.asarray(result['X']).tolist(), y=np.asarray(result['y']).tolist(),
                   t=list(map(float, result['t'])), fopt=p.fopt, wall=time.time()-started,
                   settings=settings if args.method == 'saasbo' else ({'tr_sd_scale': 0.5} if args.method == 'tt_tr_sd05' else
+                    {'integer_bounds': [None, None, [40, 150], [5, 40], [5, 50], [64, 255]]} if args.method == 'tt_tr_mixed' else
+                    {'ell': [0.15, 0.50], 'weights': [0.5, 0.5]} if args.method == 'tt_tr_multiscale' else
                     {'tr_cold': args.method in ('tt_tr_cold', 'tt_tr_cold_beta12'), 'tr_beta_early': args.method in ('tt_tr_beta12', 'tt_tr_cold_beta12')}
                     if args.method in ('tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12') else {}), versions=versions,
                   python=platform.python_version(), platform=safe_platform(), code_sha256=code_hashes,

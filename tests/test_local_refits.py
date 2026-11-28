@@ -13,8 +13,9 @@ class Problem:
 
 class FakeModel:
     calls = []
+    scales = []
     def __init__(self, *a, **kw):
-        pass
+        self.scales.append(a[0][0].ell)
     def fit(self, x, y, warm=None, reselect_beta=True, warm_cores=True):
         self.calls.append((len(y), warm is None, reselect_beta, warm_cores))
         return self
@@ -39,6 +40,13 @@ class LocalRefitTests(unittest.TestCase):
             run_bo(Problem(), 'tt_eilf', 15, 8, 3, tr=True)
         self.assertEqual([n for n, _, selected, _ in FakeModel.calls if selected], [8])
         self.assertTrue(all(cores for _, _, _, cores in FakeModel.calls))
+
+    def test_multiscale_fits_two_models_and_reuses_each(self):
+        FakeModel.calls, FakeModel.scales = [], []
+        with patch('pttbo.bo.PTTRegressor', FakeModel):
+            run_bo(Problem(), 'tt_eilf', 10, 8, 3, tr=True, tr_multiscale=True)
+        self.assertEqual(FakeModel.scales, [.15, .50, .15, .50])
+        self.assertEqual([initial for _, initial, _, _ in FakeModel.calls], [True, True, False, False])
 
 
 if __name__ == '__main__':
