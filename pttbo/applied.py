@@ -168,6 +168,12 @@ class PendulumControl:
     name, d, fopt = 'pendulum', 6, None
     train_seeds, test_seeds = (101, 102, 103), (201, 202, 203)
 
+    def __init__(self, split_seed=None):
+        if split_seed is not None:
+            base = 10_000_000 + 1000 * split_seed
+            self.train_seeds = tuple(base + i for i in range(5))
+            self.test_seeds = tuple(base + 100 + i for i in range(20))
+
     def _rollout(self, u, seeds):
         import gymnasium as gym
         env = gym.make('Pendulum-v1')
@@ -199,7 +205,7 @@ class PendulumControl:
 def get_applied_problem(name, split_seed=None):
     if split_seed is not None and (not isinstance(split_seed, int) or not 0 <= split_seed < 2**32 - 1):
         raise ValueError('split_seed must be an integer between 0 and 2**32-2')
-    if split_seed is not None and name not in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits'):
+    if split_seed is not None and name not in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'pendulum'):
         raise ValueError('split_seed is not supported for this problem')
     if name in ('lasso_diabetes', 'lasso_breast'):
         return WeightedLassoProblem(name.removeprefix('lasso_'), split_seed=split_seed)
@@ -212,5 +218,5 @@ def get_applied_problem(name, split_seed=None):
     if name in ('lassobench_diabetes', 'lassobench_breast'):
         return OfficialLassoBench(name.removeprefix('lassobench_'))
     if name == 'pendulum':
-        return PendulumControl()
+        return PendulumControl(split_seed=split_seed)
     raise ValueError(name)

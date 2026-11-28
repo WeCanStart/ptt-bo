@@ -1,0 +1,74 @@
+[
+  {
+    "problem": "hgb_digits",
+    "comparison": "tt_tr minus random",
+    "n_splits": 30,
+    "seeds_per_split": 2,
+    "mean_difference": -4.629629629629608e-05,
+    "split_sd": 0.004444494332414773,
+    "corrected_se": 0.002365762765666145,
+    "t": -0.019569289435181422,
+    "p_uncorrected": 0.9845209869374549,
+    "ci95_uncorrected": [
+      -0.004884824430890541,
+      0.004792231838297949
+    ],
+    "effective_n_heuristic": 3.5294117647058822,
+    "detectable_effect_in_split_sd_80pct": 1.542973706381246,
+    "p_holm": 1.0
+  },
+  {
+    "problem": "hgb_digits",
+    "comparison": "tt_tr minus bt_turbo",
+    "n_splits": 30,
+    "seeds_per_split": 2,
+    "mean_difference": -0.0008333333333333331,
+    "split_sd": 0.004168262784965649,
+    "corrected_se": 0.002218727296435966,
+    "t": -0.375590697726553,
+    "p_uncorrected": 0.709954597163806,
+    "ci95_uncorrected": [
+      -0.0053711401678131244,
+      0.0037044735011464588
+    ],
+    "effective_n_heuristic": 3.5294117647058822,
+    "detectable_effect_in_split_sd_80pct": 1.542973706381246,
+    "p_holm": 1.0
+  },
+  {
+    "problem": "hgb_breast",
+    "comparison": "tt_tr minus random",
+    "n_splits": 30,
+    "seeds_per_split": 2,
+    "mean_difference": 0.00014619883040935673,
+    "split_sd": 0.004951893545505786,
+    "corrected_se": 0.002635846621303965,
+    "t": 0.05546560608941332,
+    "p_uncorrected": 0.9561479050925179,
+    "ci95_uncorrected": [
+      -0.005244712811596848,
+      0.005537110472415562
+    ],
+    "effective_n_heuristic": 3.5294117647058822,
+    "detectable_effect_in_split_sd_80pct": 1.542973706381246,
+    "p_holm": 1.0
+  },
+  {
+    "problem": "hgb_breast",
+    "comparison": "tt_tr minus bt_turbo",
+    "n_splits": 30,
+    "seeds_per_split": 2,
+    "mean_difference": 0.0016081871345029238,
+    "split_sd": 0.00603831624369218,
+    "corrected_se": 0.003214139262695967,
+    "t": 0.500347683489608,
+    "p_uncorrected": 0.6206063020972385,
+    "ci95_uncorrected": [
+      -0.004965465759505421,
+      0.008181840028511269
+    ],
+    "effective_n_heuristic": 3.5294117647058822,
+    "detectable_effect_in_split_sd_80pct": 1.542973706381246,
+    "p_holm": 1.0
+  }
+]

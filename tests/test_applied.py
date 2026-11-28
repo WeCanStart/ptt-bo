@@ -7,6 +7,18 @@ from pttbo.applied import get_applied_problem
 
 
 class AppliedTests(unittest.TestCase):
+    def test_pendulum_split_episodes_are_reproducible_and_disjoint(self):
+        first = get_applied_problem('pendulum', split_seed=5000)
+        again = get_applied_problem('pendulum', split_seed=5000)
+        other = get_applied_problem('pendulum', split_seed=5001)
+        self.assertEqual(first.train_seeds, again.train_seeds)
+        self.assertEqual(first.test_seeds, again.test_seeds)
+        self.assertEqual(len(first.train_seeds), 5)
+        self.assertEqual(len(first.test_seeds), 20)
+        self.assertFalse(set(first.train_seeds) & set(first.test_seeds))
+        self.assertFalse((set(first.train_seeds) | set(first.test_seeds)) &
+                         (set(other.train_seeds) | set(other.test_seeds)))
+
     def test_split_seed_changes_and_reproduces_disjoint_partitions(self):
         for name in ('hgb_digits', 'hgb_breast', 'lasso_diabetes', 'lasso_breast'):
             with self.subTest(name=name):

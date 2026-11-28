@@ -37,7 +37,7 @@ def main():
     problems, methods = args.problems.split(','), args.methods.split(',')
     if (not splits or not seeds or min(splits + seeds) < 0 or len(set(splits)) != len(splits)
             or len(set(seeds)) != len(seeds) or len(set(problems)) != len(problems)
-            or len(set(methods)) != len(methods) or not set(problems) <= {'hgb_digits', 'hgb_breast'}
+            or len(set(methods)) != len(methods) or not set(problems) <= {'hgb_digits', 'hgb_breast', 'pendulum'}
             or not set(methods) <= {'random', 'tt_tr', 'bt_turbo'}
             or not 2 <= args.n_init <= args.budget or args.workers < 1):
         parser.error('invalid study parameters')
@@ -53,18 +53,21 @@ def main():
                PYTHONIOENCODING='utf-8')
     versions = subprocess.run([sys.executable, '-c',
         "import json,platform,importlib.metadata as m; print(json.dumps(dict(python=platform.python_version(),"
-        "**{p:m.version(p) for p in ('numpy','scipy','scikit-learn','torch','botorch','jax')})))"],
+        "**{p:m.version(p) for p in ('numpy','scipy','scikit-learn','torch','botorch','jax','gymnasium')})))"],
         check=True, capture_output=True, text=True, env=env)
     from sklearn.datasets import load_breast_cancer, load_digits
     datasets = {'hgb_digits': load_digits, 'hgb_breast': load_breast_cancer}
     data_hash = {}
     for name in problems:
-        dataset = datasets[name]()
-        data_hash[name] = hashlib.sha256(dataset.data.tobytes() + dataset.target.tobytes()).hexdigest()
+        if name != 'pendulum':
+            dataset = datasets[name]()
+            data_hash[name] = hashlib.sha256(dataset.data.tobytes() + dataset.target.tobytes()).hexdigest()
     plan = dict(kind='exploratory_paired_split_study', problems=problems, methods=methods,
                 splits=splits, seeds=seeds, optimizer_seeds_by_split=seeds_by_split,
                 n_init=args.n_init, budget=args.budget,
                 test_fraction=0.2, versions=json.loads(versions.stdout),
+                split_model={name: ('independent_synthetic_episodes' if name == 'pendulum'
+                                    else 'resampled_data') for name in problems},
                 code_sha256={name: digest(ROOT / name) for name in FILES}, data_sha256=data_hash,
                 heldout_rule='argmin validation after all optimization jobs')
     manifest = output / 'manifest.json'

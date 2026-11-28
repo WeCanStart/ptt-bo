@@ -49,7 +49,8 @@ def main():
                 differences[method].append(values['tt_tr'] - values[method])
         n = len(plan['splits'])
         ratio = plan['test_fraction'] / (1 - plan['test_fraction'])
-        factor = 1 / n + ratio
+        independent = plan.get('split_model', {}).get(problem) == 'independent_synthetic_episodes'
+        factor = 1 / n if independent else 1 / n + ratio
         crit = stats.t.ppf(.975, n - 1)
         # For this approximate model, compute detectable standardized effect at 80% power.
         def power(effect):
@@ -70,6 +71,7 @@ def main():
                 low, high = mean - crit * se, mean + crit * se
             comparisons.append(dict(problem=problem, comparison='tt_tr minus ' + method,
                 n_splits=n, seeds_per_split=len(plan['seeds']), mean_difference=mean,
+                split_model='independent_synthetic_episodes' if independent else 'resampled_data',
                 split_sd=sd, corrected_se=se, t=statistic, p_uncorrected=p,
                 ci95_uncorrected=[low, high], effective_n_heuristic=1 / factor,
                 detectable_effect_in_split_sd_80pct=detectable))
