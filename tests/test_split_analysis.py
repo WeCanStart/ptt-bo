@@ -50,6 +50,14 @@ class SplitAnalysisTests(unittest.TestCase):
             self.assertAlmostEqual(primary['mean_difference'], .025)
             self.assertAlmostEqual(primary['corrected_se'], math.sqrt(.5) * math.sqrt(5 / 3) * .01)
             self.assertGreaterEqual(primary['p_holm'], primary['p_uncorrected'])
+            reversed_output = Path(temp) / 'reversed_summary'
+            subprocess.run([sys.executable, str(ROOT / 'experiments/analyze_split_study.py'),
+                            str(root), '--output', str(reversed_output), '--reference', 'random'],
+                           cwd=ROOT, env=env, check=True, capture_output=True)
+            reversed_pair = next(r for r in json.loads((reversed_output / 'comparisons.json').read_text())
+                                 if r['comparison'] == 'random minus tt_tr')
+            self.assertAlmostEqual(reversed_pair['mean_difference'], -.025)
+            self.assertAlmostEqual(reversed_pair['p_uncorrected'], primary['p_uncorrected'])
             plan['split_model'] = {'hgb_digits': 'independent_synthetic_episodes'}
             (root / 'manifest.json').write_text(json.dumps(plan))
             output2 = Path(temp) / 'independent_summary'
