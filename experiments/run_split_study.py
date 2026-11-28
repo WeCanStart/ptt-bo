@@ -41,6 +41,10 @@ def main():
             or not set(methods) <= {'random', 'tt_tr', 'bt_turbo'}
             or not 2 <= args.n_init <= args.budget or args.workers < 1):
         parser.error('invalid study parameters')
+    seeds_by_split = {str(split): [seed + 10000 * split for seed in seeds] for split in splits}
+    actual_seeds = [seed for values in seeds_by_split.values() for seed in values]
+    if len(set(actual_seeds)) != len(actual_seeds) or max(actual_seeds) >= 2**32:
+        parser.error('derived optimizer seeds must be distinct and below 2**32')
     output = args.output.resolve()
     output.mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
@@ -58,7 +62,8 @@ def main():
         dataset = datasets[name]()
         data_hash[name] = hashlib.sha256(dataset.data.tobytes() + dataset.target.tobytes()).hexdigest()
     plan = dict(kind='exploratory_paired_split_study', problems=problems, methods=methods,
-                splits=splits, seeds=seeds, n_init=args.n_init, budget=args.budget,
+                splits=splits, seeds=seeds, optimizer_seeds_by_split=seeds_by_split,
+                n_init=args.n_init, budget=args.budget,
                 test_fraction=0.2, versions=json.loads(versions.stdout),
                 code_sha256={name: digest(ROOT / name) for name in FILES}, data_sha256=data_hash,
                 heldout_rule='argmin validation after all optimization jobs')
@@ -68,7 +73,7 @@ def main():
             raise SystemExit('Manifest differs; use a new output directory')
     else:
         manifest.write_text(json.dumps(plan, indent=2) + '\n', encoding='utf-8')
-    units = [(p, split, seed) for p in problems for split in splits for seed in seeds]
+    units = [(p, split, seed) for p in problems for split in splits for seed in seeds_by_split[str(split)]]
 
     def call(cmd, log):
         with log.open('a', encoding='utf-8') as f:

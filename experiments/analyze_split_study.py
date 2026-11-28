@@ -24,7 +24,7 @@ def main():
             values = {}
             for method in plan['methods']:
                 per_seed = []
-                for seed in plan['seeds']:
+                for seed in plan.get('optimizer_seeds_by_split', {}).get(str(split), plan['seeds']):
                     folder = args.batch / problem / str(split) / str(seed)
                     design = json.loads((folder / 'design.json').read_text(encoding='utf-8'))
                     result = json.loads((folder / (method + '.json')).read_text(encoding='utf-8'))
