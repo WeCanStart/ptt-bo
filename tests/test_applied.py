@@ -7,6 +7,22 @@ from pttbo.applied import get_applied_problem
 
 
 class AppliedTests(unittest.TestCase):
+    def test_split_seed_changes_and_reproduces_disjoint_partitions(self):
+        for name in ('hgb_digits', 'hgb_breast', 'lasso_diabetes', 'lasso_breast'):
+            with self.subTest(name=name):
+                first = get_applied_problem(name, split_seed=100)
+                same = get_applied_problem(name, split_seed=100)
+                other = get_applied_problem(name, split_seed=101)
+                np.testing.assert_array_equal(first.test, same.test)
+                self.assertFalse(np.array_equal(first.test, other.test))
+                self.assertFalse(set(first.train).intersection(first.test))
+                if hasattr(first, 'val'):
+                    self.assertFalse(set(first.val).intersection(first.test))
+                else:
+                    for train, valid in first.folds:
+                        self.assertFalse(set(train).intersection(first.test))
+                        self.assertFalse(set(valid).intersection(first.test))
+
     def test_data_splits_are_disjoint_and_test_never_enters_cv(self):
         for name in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits'):
             p = get_applied_problem(name)

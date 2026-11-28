@@ -22,7 +22,7 @@ class WeightedLassoProblem:
     """
     d, fopt = 10, None
 
-    def __init__(self, dataset):
+    def __init__(self, dataset, split_seed=None):
         from sklearn.datasets import load_breast_cancer, load_diabetes
         from sklearn.model_selection import KFold, train_test_split
         self.name = 'lasso_' + dataset
@@ -30,9 +30,9 @@ class WeightedLassoProblem:
         self.X = np.asarray(data.data[:, :10], dtype=float)
         self.y = np.asarray(data.target, dtype=float)
         idx = np.arange(len(self.y))
-        self.train, self.test = train_test_split(idx, test_size=0.2, random_state=17,
+        self.train, self.test = train_test_split(idx, test_size=0.2, random_state=17 if split_seed is None else split_seed,
                                                  stratify=self.y if dataset == 'breast' else None)
-        folds = KFold(n_splits=3, shuffle=True, random_state=29)
+        folds = KFold(n_splits=3, shuffle=True, random_state=29 if split_seed is None else split_seed + 1)
         self.folds = [(self.train[a], self.train[b]) for a, b in folds.split(self.train)]
 
     def _loss(self, u, train, val):
@@ -59,15 +59,15 @@ class ClassifierProblem:
     """Six hyperparameters of HistGradientBoosting, with a held-out test set."""
     d, fopt = 6, None
 
-    def __init__(self, dataset):
+    def __init__(self, dataset, split_seed=None):
         from sklearn.datasets import load_breast_cancer, load_digits
         from sklearn.model_selection import train_test_split
         self.name = 'hgb_' + dataset
         data = {'breast': load_breast_cancer, 'digits': load_digits}[dataset]()
         self.X, self.y = np.asarray(data.data, dtype=float), np.asarray(data.target)
         idx = np.arange(len(self.y))
-        trainval, self.test = train_test_split(idx, test_size=0.2, random_state=17, stratify=self.y)
-        self.train, self.val = train_test_split(trainval, test_size=0.25, random_state=29,
+        trainval, self.test = train_test_split(idx, test_size=0.2, random_state=17 if split_seed is None else split_seed, stratify=self.y)
+        self.train, self.val = train_test_split(trainval, test_size=0.25, random_state=29 if split_seed is None else split_seed + 1,
                                                 stratify=self.y[trainval])
         self.trainval = trainval
 
@@ -196,11 +196,15 @@ class PendulumControl:
         return self._rollout(_arrays(u, self.d)[0], self.test_seeds)
 
 
-def get_applied_problem(name):
+def get_applied_problem(name, split_seed=None):
+    if split_seed is not None and (not isinstance(split_seed, int) or not 0 <= split_seed < 2**32 - 1):
+        raise ValueError('split_seed must be an integer between 0 and 2**32-2')
+    if split_seed is not None and name not in ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits'):
+        raise ValueError('split_seed is not supported for this problem')
     if name in ('lasso_diabetes', 'lasso_breast'):
-        return WeightedLassoProblem(name.removeprefix('lasso_'))
+        return WeightedLassoProblem(name.removeprefix('lasso_'), split_seed=split_seed)
     if name in ('hgb_breast', 'hgb_digits'):
-        return ClassifierProblem(name.removeprefix('hgb_'))
+        return ClassifierProblem(name.removeprefix('hgb_'), split_seed=split_seed)
     if name == 'lj6_soft':
         return LennardJonesCluster()
     if name == 'cu6_emt':

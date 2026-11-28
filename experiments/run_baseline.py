@@ -30,10 +30,12 @@ APPLIED = ('lasso_diabetes', 'lasso_breast', 'hgb_breast', 'hgb_digits', 'lj6_so
            'cu6_emt', 'lassobench_diabetes', 'lassobench_breast')
 
 
-def problem_for(name):
+def problem_for(name, split_seed=None):
     if name in APPLIED:
         from pttbo.applied import get_applied_problem
-        return get_applied_problem(name)
+        return get_applied_problem(name, split_seed=split_seed)
+    if split_seed is not None:
+        raise ValueError('split_seed is supported only for selected applied problems')
     base, d, options = PROBLEMS[name]
     return get_problem(base, d, **options)
 
@@ -46,10 +48,12 @@ def save_new(path, obj):
 
 class ExternalObjective:
     """Evaluate every point in a common Python environment via a line protocol."""
-    def __init__(self, problem, python):
+    def __init__(self, problem, python, split_seed=None):
         self.name, self.d, self.fopt = problem.name, problem.d, problem.fopt
-        self.proc = subprocess.Popen([python, '-u', str(Path(__file__).resolve()), 'eval-server',
-                                      '--problem', problem.name], stdin=subprocess.PIPE,
+        cmd = [python, '-u', str(Path(__file__).resolve()), 'eval-server', '--problem', problem.name]
+        if split_seed is not None:
+            cmd.extend(['--split-seed', str(split_seed)])
+        self.proc = subprocess.Popen(cmd, stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, text=True, encoding='utf-8', bufsize=1)
         self.proc.stdin.write('{"metadata":true}\n')
         self.proc.stdin.flush()
@@ -154,6 +158,7 @@ def main():
     prep = sub.add_parser('prepare')
     prep.add_argument('--problem', choices=[*PROBLEMS, *APPLIED], required=True)
     prep.add_argument('--seed', type=int, required=True)
+    prep.add_argument('--split-seed', type=int)
     prep.add_argument('--n-init', type=int, default=20)
     prep.add_argument('--output', type=Path, required=True)
     run = sub.add_parser('run')
@@ -170,10 +175,11 @@ def main():
     score.add_argument('--output', type=Path, required=True)
     server = sub.add_parser('eval-server', help=argparse.SUPPRESS)
     server.add_argument('--problem', choices=[*PROBLEMS, *APPLIED], required=True)
+    server.add_argument('--split-seed', type=int)
     run.add_argument('--evaluator-python', help='Evaluate objective in this Python environment')
     args = parser.parse_args()
     if args.command == 'eval-server':
-        problem = problem_for(args.problem)
+        problem = problem_for(args.problem, args.split_seed)
         for line in sys.stdin:
             try:
                 request = json.loads(line)
@@ -193,23 +199,24 @@ def main():
         return
     if args.command == 'score-test':
         data = json.loads(args.result.read_text(encoding='utf-8'))
-        p = problem_for(data['problem'])
+        p = problem_for(data['problem'], data.get('split_seed'))
         if not hasattr(p, 'score_test'):
             parser.error('this problem has no held-out test score')
         index = int(np.argmin(data['y']))
         value = p.score_test(data['X'][index])
         save_new(args.output, dict(problem=data['problem'], method=data['method'], seed=data['seed'],
-                                   selected_index=index, validation_loss=data['y'][index], test_loss=value))
+                                   split_seed=data.get('split_seed'), selected_index=index,
+                                   validation_loss=data['y'][index], test_loss=value))
         print(f'Held-out loss: {value:.6g}; saved {args.output}', flush=True)
         return
     if args.command == 'prepare':
         if args.n_init < 2 or args.seed < 0:
             parser.error('n-init must be >= 2 and seed non-negative')
-        p = problem_for(args.problem)
+        p = problem_for(args.problem, args.split_seed)
         m = int(np.ceil(np.log2(args.n_init)))
         X = qmc.Sobol(p.d, scramble=True, seed=args.seed).random_base2(m)[:args.n_init]
         initial_y = p(X)
-        save_new(args.output, dict(problem=args.problem, seed=args.seed, n_init=args.n_init,
+        save_new(args.output, dict(problem=args.problem, seed=args.seed, split_seed=args.split_seed, n_init=args.n_init,
                                    X=X.tolist(), initial_y=np.asarray(initial_y).tolist()))
         print(f'Created {args.output}', flush=True)
         return
@@ -217,14 +224,15 @@ def main():
     if args.output.exists():
         raise FileExistsError(f'{args.output} already exists')
     data = json.loads(args.design.read_text(encoding='utf-8'))
-    p, seed = problem_for(data['problem']), int(data['seed'])
+    split_seed = data.get('split_seed')
+    p, seed = problem_for(data['problem'], split_seed), int(data['seed'])
     from pttbo.bo import validate_initial_design
     X = validate_initial_design(data['X'], int(data['n_init']), p.d, args.budget)
     if (args.saas_warmup < 1 or args.saas_samples < 1 or args.saas_max_tree_depth < 1
             or not 1 <= args.saas_thinning <= args.saas_samples):
         parser.error('invalid SAAS warmup/samples/thinning/tree depth')
     started = time.time()
-    external = ExternalObjective(p, args.evaluator_python) if args.evaluator_python else None
+    external = ExternalObjective(p, args.evaluator_python, split_seed) if args.evaluator_python else None
     objective = external or p
     if 'initial_y' in data:
         objective = CheckedObjective(objective, X, data['initial_y'])
@@ -268,7 +276,7 @@ def main():
     code_hashes = {name: hashlib.sha256((root / name).read_bytes()).hexdigest() for name in
                    ('experiments/run_baseline.py', 'pttbo/functions.py', 'pttbo/applied.py', 'pttbo/bo.py',
                     'pttbo/bo_botorch.py', 'pttbo/infer.py', 'pttbo/tt.py')}
-    record = dict(problem=data['problem'], method=args.method, seed=seed, n_init=len(X), budget=args.budget,
+    record = dict(problem=data['problem'], method=args.method, seed=seed, split_seed=split_seed, n_init=len(X), budget=args.budget,
                   X=np.asarray(result['X']).tolist(), y=np.asarray(result['y']).tolist(),
                   t=list(map(float, result['t'])), fopt=p.fopt, wall=time.time()-started,
                   settings=settings if args.method == 'saasbo' else {}, versions=versions,
