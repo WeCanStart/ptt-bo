@@ -125,8 +125,10 @@ def main():
     ap.add_argument('--output', type=Path, required=True)
     ap.add_argument('--workers', type=int, default=4)
     ap.add_argument('--limit-units', type=int)
+    ap.add_argument('--start-split', type=int, default=600)
+    ap.add_argument('--num-splits', type=int, default=5)
     args = ap.parse_args()
-    if args.workers < 1 or (args.limit_units is not None and args.limit_units < 1):
+    if args.workers < 1 or args.num_splits < 1 or (args.limit_units is not None and args.limit_units < 1):
         ap.error('invalid workers/limit')
     source, archive, output = args.source.resolve(), args.archive.resolve(), args.output.resolve()
     with zipfile.ZipFile(archive) as z:
@@ -137,7 +139,8 @@ def main():
         if digest(source / name) != expected:
             raise ValueError('source code mismatch: ' + name)
     names = ['uci_airfoil', 'uci_wine_red', 'uci_abalone', 'uci_concrete']
-    if not set(names) <= set(original['problems']) or not set(range(600,605)) <= set(original['splits']):
+    splits = list(range(args.start_split, args.start_split+args.num_splits))
+    if not set(names) <= set(original['problems']) or not set(splits) <= set(original['splits']):
         raise ValueError('unexpected original manifest')
     files = {'uci_airfoil': 'airfoil.dat', 'uci_wine_red': 'winequality-red.csv',
              'uci_abalone': 'abalone.data', 'uci_concrete': 'concrete.csv'}
@@ -146,7 +149,7 @@ def main():
             raise ValueError('source data mismatch: ' + name)
     plan = dict(kind='local_decision_diagnostics', archive_sha256=digest(archive),
                 source_hashes=original['code_sha256'], data_hashes={n: original['data_sha256'][n] for n in names},
-                script_sha256=digest(__file__), problems=names, splits=list(range(600,605)), n_train=20,
+                script_sha256=digest(__file__), problems=names, splits=splits, n_train=20,
                 pool_size=64, seed_offset=1000, candidate_rng_offset=2000003, limit_units=args.limit_units)
     output.mkdir(parents=True, exist_ok=True)
     manifest = output / 'manifest.json'
@@ -155,7 +158,7 @@ def main():
     if not manifest.exists():
         manifest.write_text(json.dumps(plan, indent=2) + '\n', encoding='utf-8')
     jobs = [(str(source), str(archive), str(output), p, split, 10000*split+1000)
-            for p in names for split in range(600,605)]
+            for p in names for split in splits]
     if args.limit_units:
         jobs = jobs[:args.limit_units]
     with ProcessPoolExecutor(max_workers=args.workers) as pool:
