@@ -1,0 +1,110 @@
+[
+  {
+    "seed": 80,
+    "version": "old",
+    "step_seconds": 34.91894769668579,
+    "wall": 34.94596862792969,
+    "best": 2.4710247278273956,
+    "design_sha256": "d87b70c963bf7b05dfced61d8212ffbbd9284f55a53d367c3af29a232e561e12",
+    "code_sha256": {
+      "experiments/run_baseline.py": "2dbf9afa9acc9a80456e0943c0ed55ff4b53e83c78434ac19c652d0b128b808b",
+      "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+      "pttbo/applied.py": "9314ac2660ffd2e0b5fdec8f2149a9c02150b27e7b56326a8b093a900bb978bf",
+      "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+      "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+      "pttbo/infer.py": "6995abe1e98cb80b7ed18acf8209b945e740833aa4f1b01c0e5502551bfc1071",
+      "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537"
+    }
+  },
+  {
+    "seed": 80,
+    "version": "new",
+    "step_seconds": 23.01071071624756,
+    "wall": 23.034257888793945,
+    "best": 2.4710247278273956,
+    "design_sha256": "d87b70c963bf7b05dfced61d8212ffbbd9284f55a53d367c3af29a232e561e12",
+    "code_sha256": {
+      "experiments/run_baseline.py": "3560be76525a68bcf9e8ca266a71ddb389472c66f19a1860535b0077698c12a8",
+      "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+      "pttbo/applied.py": "8c3de45f16131c0048d1d92c0f153690fbb7e0ae78d99765e67031b028c9ab1d",
+      "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+      "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+      "pttbo/infer.py": "e8d1856b3245bd4d24bfc64d920bb44ca6dc6958eac3cb1a3b0ab044a3a705d7",
+      "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537"
+    },
+    "max_abs_x_difference": 0.0,
+    "max_abs_y_difference": 0.0
+  },
+  {
+    "seed": 81,
+    "version": "new",
+    "step_seconds": 23.428210735321045,
+    "wall": 23.453378200531006,
+    "best": 7.268531443055376,
+    "design_sha256": "b128e7a88d98ce523acc0f69406a84da8fd46f13c33c611cc84f92b7702d6d05",
+    "code_sha256": {
+      "experiments/run_baseline.py": "3560be76525a68bcf9e8ca266a71ddb389472c66f19a1860535b0077698c12a8",
+      "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+      "pttbo/applied.py": "8c3de45f16131c0048d1d92c0f153690fbb7e0ae78d99765e67031b028c9ab1d",
+      "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+      "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+      "pttbo/infer.py": "e8d1856b3245bd4d24bfc64d920bb44ca6dc6958eac3cb1a3b0ab044a3a705d7",
+      "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537"
+    }
+  },
+  {
+    "seed": 81,
+    "version": "old",
+    "step_seconds": 34.19956350326538,
+    "wall": 34.22408175468445,
+    "best": 7.268531443055376,
+    "design_sha256": "b128e7a88d98ce523acc0f69406a84da8fd46f13c33c611cc84f92b7702d6d05",
+    "code_sha256": {
+      "experiments/run_baseline.py": "2dbf9afa9acc9a80456e0943c0ed55ff4b53e83c78434ac19c652d0b128b808b",
+      "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+      "pttbo/applied.py": "9314ac2660ffd2e0b5fdec8f2149a9c02150b27e7b56326a8b093a900bb978bf",
+      "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+      "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+      "pttbo/infer.py": "6995abe1e98cb80b7ed18acf8209b945e740833aa4f1b01c0e5502551bfc1071",
+      "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537"
+    },
+    "max_abs_x_difference": 0.0,
+    "max_abs_y_difference": 0.0
+  },
+  {
+    "seed": 82,
+    "version": "old",
+    "step_seconds": 33.708553075790405,
+    "wall": 33.732810497283936,
+    "best": 13.81376762065843,
+    "design_sha256": "354f8ba751a2d581e163d8ab73397c6e08f56e4ee0b36dd19a5744723a9b9a8a",
+    "code_sha256": {
+      "experiments/run_baseline.py": "2dbf9afa9acc9a80456e0943c0ed55ff4b53e83c78434ac19c652d0b128b808b",
+      "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+      "pttbo/applied.py": "9314ac2660ffd2e0b5fdec8f2149a9c02150b27e7b56326a8b093a900bb978bf",
+      "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+      "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+      "pttbo/infer.py": "6995abe1e98cb80b7ed18acf8209b945e740833aa4f1b01c0e5502551bfc1071",
+      "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537"
+    }
+  },
+  {
+    "seed": 82,
+    "version": "new",
+    "step_seconds": 23.120952606201172,
+    "wall": 23.145016193389893,
+    "best": 13.81376762065843,
+    "design_sha256": "354f8ba751a2d581e163d8ab73397c6e08f56e4ee0b36dd19a5744723a9b9a8a",
+    "code_sha256": {
+      "experiments/run_baseline.py": "3560be76525a68bcf9e8ca266a71ddb389472c66f19a1860535b0077698c12a8",
+      "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+      "pttbo/applied.py": "8c3de45f16131c0048d1d92c0f153690fbb7e0ae78d99765e67031b028c9ab1d",
+      "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+      "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+      "pttbo/infer.py": "e8d1856b3245bd4d24bfc64d920bb44ca6dc6958eac3cb1a3b0ab044a3a705d7",
+      "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537"
+    },
+    "max_abs_x_difference": 0.0,
+    "max_abs_y_difference": 0.0
+  }
+]
