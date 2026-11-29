@@ -20,14 +20,21 @@ def main():
     from pttbo.applied import get_applied_problem
 
     count = checked = 0
+    episode_seeds = set()
     for name in plan['problems']:
         for split in plan['splits']:
             problem = get_applied_problem(name, split_seed=split)
-            if problem.data_sha256 != plan['data_sha256'][name]:
-                raise ValueError('Source data hash mismatch')
-            if (set(problem.groups[problem.train]) & set(problem.groups[problem.val]) or
-                    set(problem.groups[problem.trainval]) & set(problem.groups[problem.test])):
-                raise ValueError('Grouped partition overlap')
+            if name == 'pendulum':
+                train, test = set(problem.train_seeds), set(problem.test_seeds)
+                if len(train) != 5 or len(test) != 20 or train & test or episode_seeds & (train | test):
+                    raise ValueError('Episode seed overlap or unexpected episode count')
+                episode_seeds.update(train | test)
+            else:
+                if problem.data_sha256 != plan['data_sha256'][name]:
+                    raise ValueError('Source data hash mismatch')
+                if (set(problem.groups[problem.train]) & set(problem.groups[problem.val]) or
+                        set(problem.groups[problem.trainval]) & set(problem.groups[problem.test])):
+                    raise ValueError('Grouped partition overlap')
             for seed in plan['optimizer_seeds_by_split'][str(split)]:
                 folder = args.batch / name / str(split) / str(seed)
                 for method in plan['methods']:
@@ -52,7 +59,8 @@ def main():
                             raise ValueError(f'Independently recalculated score differs: {name}, {method}')
                         checked += 1
                     count += 1
-    print(f'Checked {count} run hashes/settings; recomputed {checked} held-out scores.')
+    print(f'Checked {count} run hashes/settings; recomputed {checked} held-out scores; '
+          f'{len(episode_seeds)} disjoint simulator seeds.')
 
 
 if __name__ == '__main__':

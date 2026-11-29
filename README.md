@@ -123,6 +123,9 @@ TR-PTT не обнаружено: все 12 p после Холма равны 1
 Подробнее: [пилоты](results/model_rework_pilots/README.md),
 [четыре прежних набора](results/model_rework_followup/README.md),
 [три новых набора](results/model_rework_fresh/README.md).
+На [десяти новых наборах состояний маятника](results/pendulum_rework/README.md)
+исходный TR-PTT вновь оказался лучше случайного поиска после поправки Холма;
+различия с TuRBO и четырьмя переработками не достигли значимости.
 
 ## Структура репозитория
 
