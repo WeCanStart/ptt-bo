@@ -1,0 +1,11 @@
+{
+  "original_steps_seconds_median": 34.21097779273987,
+  "fixed_steps_seconds_median": 25.658055782318115,
+  "saved_fraction_median": 0.25324975527478816,
+  "original_best_median": 7.268531443055376,
+  "fixed_best_median": 16.641055949705553,
+  "cv_step_seconds_median": 11.817142248153687,
+  "validated_runs": 3,
+  "recomputed_objective_values": 120,
+  "matched_prefix": 23
+}
