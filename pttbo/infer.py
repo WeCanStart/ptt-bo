@@ -20,6 +20,7 @@ Methods (same model / basis / rank / MAP):
 """
 import numpy as np
 from scipy.optimize import minimize
+from scipy.linalg import solve_triangular
 from .tt import PTT, _safe_chol
 
 
@@ -295,7 +296,7 @@ class PTTRegressor:
             var = np.empty(N)
             for s in range(0, N, 512):
                 Js, _ = self._jacobians(self.ptt.means, [P[s:s + 512] for P in Phis])
-                V = np.linalg.solve(self.Lfull, np.concatenate(Js, axis=1).T)
+                V = solve_triangular(self.Lfull, np.concatenate(Js, axis=1).T, lower=True)
                 var[s:s + 512] = np.sum(V ** 2, axis=0)
             return mu, np.sqrt(var)
         mu, var = self.ptt.moments(Phis=Phis, linearized=linearized)
@@ -313,7 +314,8 @@ class PTTRegressor:
         if self.method in ('ens', 'rms'):
             return [W.copy() for W in self.members[rng.integers(len(self.members))].means]
         if self.method == 'lafull':
-            w = np.linalg.solve(self.Lfull.T, rng.standard_normal(self.Lfull.shape[0]))
+            w = solve_triangular(self.Lfull, rng.standard_normal(self.Lfull.shape[0]),
+                                 lower=True, trans='T')
             return [W + dw for W, dw in zip(self.ptt.means, self._unpack(w))]
         if self.method == 'map':
             return [W.copy() for W in self.ptt.means]
