@@ -1,0 +1,164 @@
+[
+  {
+    "problem": "uci_auto_mpg",
+    "method": "random",
+    "mean_test_loss": 0.13546242722800775,
+    "median_step_seconds": 1.08881676197052,
+    "better_splits": 10,
+    "worse_splits": 2,
+    "equal_splits": 0
+  },
+  {
+    "problem": "uci_auto_mpg",
+    "method": "tt_tr",
+    "mean_test_loss": 0.13939770330067253,
+    "median_step_seconds": 18.93724822998047,
+    "better_splits": 0,
+    "worse_splits": 0,
+    "equal_splits": 12
+  },
+  {
+    "problem": "uci_auto_mpg",
+    "method": "tt_tr_beta3",
+    "mean_test_loss": 0.138518977612549,
+    "median_step_seconds": 14.067715764045715,
+    "better_splits": 6,
+    "worse_splits": 4,
+    "equal_splits": 2
+  },
+  {
+    "problem": "uci_real_estate",
+    "method": "random",
+    "mean_test_loss": 0.31479645107922744,
+    "median_step_seconds": 1.1166599988937378,
+    "better_splits": 5,
+    "worse_splits": 7,
+    "equal_splits": 0
+  },
+  {
+    "problem": "uci_real_estate",
+    "method": "tt_tr",
+    "mean_test_loss": 0.31405999834363657,
+    "median_step_seconds": 18.59293782711029,
+    "better_splits": 0,
+    "worse_splits": 0,
+    "equal_splits": 12
+  },
+  {
+    "problem": "uci_real_estate",
+    "method": "tt_tr_beta3",
+    "mean_test_loss": 0.31625823655915947,
+    "median_step_seconds": 13.649945735931396,
+    "better_splits": 3,
+    "worse_splits": 5,
+    "equal_splits": 4
+  },
+  {
+    "problem": "uci_yacht",
+    "method": "random",
+    "mean_test_loss": 0.003993214940926492,
+    "median_step_seconds": 0.8645356893539429,
+    "better_splits": 8,
+    "worse_splits": 4,
+    "equal_splits": 0
+  },
+  {
+    "problem": "uci_yacht",
+    "method": "tt_tr",
+    "mean_test_loss": 0.007886333436589482,
+    "median_step_seconds": 19.091710448265076,
+    "better_splits": 0,
+    "worse_splits": 0,
+    "equal_splits": 12
+  },
+  {
+    "problem": "uci_yacht",
+    "method": "tt_tr_beta3",
+    "mean_test_loss": 0.005738488240058004,
+    "median_step_seconds": 14.278481483459473,
+    "better_splits": 4,
+    "worse_splits": 6,
+    "equal_splits": 2
+  },
+  {
+    "problem": "uci_forest_fires",
+    "method": "random",
+    "mean_test_loss": 1.1024595881297392,
+    "median_step_seconds": 1.4973198175430298,
+    "better_splits": 8,
+    "worse_splits": 4,
+    "equal_splits": 0
+  },
+  {
+    "problem": "uci_forest_fires",
+    "method": "tt_tr",
+    "mean_test_loss": 1.107684445327754,
+    "median_step_seconds": 18.261958122253418,
+    "better_splits": 0,
+    "worse_splits": 0,
+    "equal_splits": 12
+  },
+  {
+    "problem": "uci_forest_fires",
+    "method": "tt_tr_beta3",
+    "mean_test_loss": 1.1081095835281567,
+    "median_step_seconds": 13.319401621818542,
+    "better_splits": 4,
+    "worse_splits": 6,
+    "equal_splits": 2
+  },
+  {
+    "problem": "uci_energy",
+    "method": "random",
+    "mean_test_loss": 0.9792579145801549,
+    "median_step_seconds": 1.3522061109542847,
+    "better_splits": 7,
+    "worse_splits": 5,
+    "equal_splits": 0
+  },
+  {
+    "problem": "uci_energy",
+    "method": "tt_tr",
+    "mean_test_loss": 0.9777208100053528,
+    "median_step_seconds": 18.844913601875305,
+    "better_splits": 0,
+    "worse_splits": 0,
+    "equal_splits": 12
+  },
+  {
+    "problem": "uci_energy",
+    "method": "tt_tr_beta3",
+    "mean_test_loss": 0.9800856356372003,
+    "median_step_seconds": 13.987447261810303,
+    "better_splits": 3,
+    "worse_splits": 7,
+    "equal_splits": 2
+  },
+  {
+    "problem": "uci_power_plant",
+    "method": "random",
+    "mean_test_loss": 0.03758174291767795,
+    "median_step_seconds": 3.6866376399993896,
+    "better_splits": 0,
+    "worse_splits": 12,
+    "equal_splits": 0
+  },
+  {
+    "problem": "uci_power_plant",
+    "method": "tt_tr",
+    "mean_test_loss": 0.03580781410539118,
+    "median_step_seconds": 24.143901586532593,
+    "better_splits": 0,
+    "worse_splits": 0,
+    "equal_splits": 12
+  },
+  {
+    "problem": "uci_power_plant",
+    "method": "tt_tr_beta3",
+    "mean_test_loss": 0.035435009395208626,
+    "median_step_seconds": 18.73991346359253,
+    "better_splits": 8,
+    "worse_splits": 3,
+    "equal_splits": 1
+  }
+]

@@ -1,0 +1,126 @@
+{
+  "kind": "exploratory_paired_split_study",
+  "problems": [
+    "uci_auto_mpg",
+    "uci_real_estate",
+    "uci_yacht",
+    "uci_forest_fires",
+    "uci_energy",
+    "uci_power_plant"
+  ],
+  "methods": [
+    "random",
+    "tt_tr",
+    "tt_tr_beta3"
+  ],
+  "splits": [
+    900,
+    901,
+    902,
+    903,
+    904,
+    905,
+    906,
+    907,
+    908,
+    909,
+    910,
+    911
+  ],
+  "seeds": [
+    1900,
+    1901
+  ],
+  "optimizer_seeds_by_split": {
+    "900": [
+      9001900,
+      9001901
+    ],
+    "901": [
+      9011900,
+      9011901
+    ],
+    "902": [
+      9021900,
+      9021901
+    ],
+    "903": [
+      9031900,
+      9031901
+    ],
+    "904": [
+      9041900,
+      9041901
+    ],
+    "905": [
+      9051900,
+      9051901
+    ],
+    "906": [
+      9061900,
+      9061901
+    ],
+    "907": [
+      9071900,
+      9071901
+    ],
+    "908": [
+      9081900,
+      9081901
+    ],
+    "909": [
+      9091900,
+      9091901
+    ],
+    "910": [
+      9101900,
+      9101901
+    ],
+    "911": [
+      9111900,
+      9111901
+    ]
+  },
+  "n_init": 8,
+  "budget": 40,
+  "test_fraction": 0.2,
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "torch": "2.15.0",
+    "botorch": "0.18.1",
+    "jax": "0.12.1",
+    "gymnasium": "1.2.3"
+  },
+  "split_model": {
+    "uci_auto_mpg": "grouped_resampled_data",
+    "uci_real_estate": "grouped_resampled_data",
+    "uci_yacht": "grouped_resampled_data",
+    "uci_forest_fires": "grouped_resampled_data",
+    "uci_energy": "grouped_resampled_data",
+    "uci_power_plant": "grouped_resampled_data"
+  },
+  "code_sha256": {
+    "experiments/run_split_study.py": "438dc2ae0b17bc1bea2bfddae6cad4a15de758ee9de1aae4a55a63747dc4315e",
+    "experiments/analyze_split_study.py": "8a0925fe99b22dfcf4e2f823abcd15f431f28365eb82bfea668a74f1cbfcbb3e",
+    "experiments/run_baseline.py": "3712b123f529849b80b32cca0e690db2653cad372007a75c815214ff1c4f8441",
+    "pttbo/applied.py": "8c3de45f16131c0048d1d92c0f153690fbb7e0ae78d99765e67031b028c9ab1d",
+    "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3"
+  },
+  "data_sha256": {
+    "uci_auto_mpg": "240f4657d747fe105f3c992251daba65f926ef54c4dec3cde34e398e8cf5da9c",
+    "uci_real_estate": "0730a5687ec285a3c2f9921a808855bd1bde21fc53e6377561cbdce2dda9cbb1",
+    "uci_yacht": "00dfecc0fc01ddd4c90b558a3ac11b246df8ebcfea130724223475a9a67f0ea1",
+    "uci_forest_fires": "0d6586a1fa52f55bef48578aef14eb97273f1e9330e1a53423df497a77065253",
+    "uci_energy": "db44dbe453acd464b5cf65be2fb01a28aa9c5b2630300e65fbe28cde35f5d96f",
+    "uci_power_plant": "3c1fc11025f8424f8d95802d8b7086dffd3f73a552c6dcab3d973620986194b2"
+  },
+  "heldout_rule": "argmin validation after all optimization jobs"
+}
