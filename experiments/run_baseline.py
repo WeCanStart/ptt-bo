@@ -174,7 +174,7 @@ def main():
     prep.add_argument('--output', type=Path, required=True)
     run = sub.add_parser('run')
     run.add_argument('--design', type=Path, required=True)
-    run.add_argument('--method', choices=['tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'tt_tr_transport', 'tt_tr_fixedbeta', 'tt_tr_beta30', 'tt_tr_beta3', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
+    run.add_argument('--method', choices=['tt_tr', 'tt_tr_dual', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'tt_tr_transport', 'tt_tr_fixedbeta', 'tt_tr_beta30', 'tt_tr_beta3', 'bt_turbo', 'bt_logei', 'saasbo', 'hebo', 'random'], required=True)
     run.add_argument('--budget', type=int, required=True)
     run.add_argument('--output', type=Path, required=True)
     run.add_argument('--saas-warmup', type=int, default=512)
@@ -265,14 +265,15 @@ def main():
         elif args.method == 'saasbo':
             result = run_saas(objective, X, args.budget, seed, args.saas_warmup, args.saas_samples,
                               args.saas_thinning, args.saas_max_tree_depth)
-        elif args.method in ('tt_tr', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'tt_tr_transport', 'tt_tr_fixedbeta', 'tt_tr_beta30', 'tt_tr_beta3'):
+        elif args.method in ('tt_tr', 'tt_tr_dual', 'tt_tr_sd05', 'tt_tr_cold', 'tt_tr_beta12', 'tt_tr_cold_beta12', 'tt_tr_mixed', 'tt_tr_multiscale', 'tt_tr_transport', 'tt_tr_fixedbeta', 'tt_tr_beta30', 'tt_tr_beta3'):
             from pttbo.bo import run_bo
             if args.method == 'tt_tr_mixed' and not data['problem'].startswith('uci_'):
                 raise ValueError('mixed integer bounds currently defined only for UCI HGB tasks')
             result = run_bo(objective, 'tt_eilf', args.budget, len(X), seed, tr=True,
                             rank=2 if p.d > 12 else 4, initial_X=X,
                             beta_every=30 if args.method == 'tt_tr_beta30' else 15,
-                            tt_kw=({'beta': 100.0} if args.method == 'tt_tr_fixedbeta' else
+                            tt_kw=({'lafull_solver': 'dual'} if args.method == 'tt_tr_dual' else
+                                   {'beta': 100.0} if args.method == 'tt_tr_fixedbeta' else
                                    {'beta_grid': (3., 30., 300.)} if args.method == 'tt_tr_beta3' else None),
                             tr_sd_scale=0.5 if args.method == 'tt_tr_sd05' else 1.0,
                             tr_cold=args.method in ('tt_tr_cold', 'tt_tr_cold_beta12'),
@@ -309,6 +310,7 @@ def main():
                     {'ell': [0.15, 0.50], 'weights': [0.5, 0.5]} if args.method == 'tt_tr_multiscale' else
                     {'transport_probes': 64, 'transport_check': 32, 'transport_maxiter': 100} if args.method == 'tt_tr_transport' else
                     {'beta': 100.0} if args.method == 'tt_tr_fixedbeta' else
+                    {'lafull_solver': 'dual'} if args.method == 'tt_tr_dual' else
                     {'beta_every': 30} if args.method == 'tt_tr_beta30' else
                     {'beta_grid': [3., 30., 300.]} if args.method == 'tt_tr_beta3' else
                     {'tr_cold': args.method in ('tt_tr_cold', 'tt_tr_cold_beta12'), 'tr_beta_early': args.method in ('tt_tr_beta12', 'tt_tr_cold_beta12')}
