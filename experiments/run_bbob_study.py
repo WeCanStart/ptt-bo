@@ -23,6 +23,24 @@ def save_new(path, data):
         json.dump(data, f, indent=2, allow_nan=False); f.write('\n')
 
 
+def install_fit_event_monitor(events):
+    import botorch.fit as botorch_fit
+    import warnings
+    original_fit = botorch_fit.fit_gpytorch_mll
+    def tracked_fit(*pos, **kw):
+        with warnings.catch_warnings(record=True) as seen:
+            warnings.simplefilter('always')
+            try:
+                return original_fit(*pos, **kw)
+            except Exception as exc:
+                events.append(dict(kind='exception', category=type(exc).__name__, message=str(exc)[:500]))
+                raise
+            finally:
+                for w in seen:
+                    events.append(dict(kind='warning', category=w.category.__name__, message=str(w.message)[:500]))
+    botorch_fit.fit_gpytorch_mll = tracked_fit
+
+
 def worker(args):
     import numpy as np
     from pttbo.bbob import BBOBProblem
@@ -30,6 +48,7 @@ def worker(args):
     prob = BBOBProblem(data['fid'], data['instance'], data['dimension'])
     X = np.asarray(data['X'], dtype=float)
     np.testing.assert_allclose(prob(X), data['initial_y'], rtol=1e-12, atol=1e-10)
+    gp_fit_events = []
     if args.method == 'random':
         rest = np.random.default_rng(data['seed'] + 123456).random((args.budget-len(X), prob.d))
         all_x = np.vstack((X, rest)); y = prob(all_x)
@@ -40,6 +59,9 @@ def worker(args):
                         rank=4 if prob.d <= 12 else 2, initial_X=X,
                         tt_kw={'beta_grid': (3., 30., 300.)} if args.method == 'tt_tr_beta3' else None)
     else:
+        # The existing adapter suppresses fit errors and retains initial parameters.
+        # Capture warnings and raised errors while preserving that behavior.
+        install_fit_event_monitor(gp_fit_events)
         from pttbo.bo_botorch import run_botorch
         result = run_botorch(prob, args.method, args.budget, len(X), data['seed'], initial_X=X)
     x, y = np.asarray(result['X']), np.asarray(result['y'])
@@ -49,7 +71,7 @@ def worker(args):
     np.testing.assert_allclose(y[:len(X)], data['initial_y'], rtol=1e-12, atol=1e-10)
     save_new(args.output, dict(fid=data['fid'], dimension=prob.d, instance=data['instance'], seed=data['seed'],
                                method=args.method, fopt=prob.fopt, X=x.tolist(), y=y.tolist(),
-                               t=list(map(float, result['t']))))
+                               t=list(map(float, result['t'])), gp_fit_events=gp_fit_events))
 
 
 def main():

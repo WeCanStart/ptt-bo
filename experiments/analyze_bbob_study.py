@@ -31,7 +31,7 @@ def main():
     for name, digest in plan['source_sha256'].items():
         if hashlib.sha256((Path(__file__).resolve().parents[1]/name).read_bytes()).hexdigest() != digest:
             raise ValueError(f'Source hash mismatch: {name}')
-    rows, audits = [], 0
+    rows, audits, fit_events = [], 0, []
     for fid in plan['ids']:
         for dim in plan['dimensions']:
             for instance in plan['instances']:
@@ -52,6 +52,10 @@ def main():
                         np.testing.assert_allclose(prob(x), y, rtol=1e-11, atol=1e-8)
                         if not np.isclose(r['fopt'], prob.fopt, rtol=0, atol=1e-10) or min(y) < prob.fopt - 1e-8:
                             raise ValueError(f'Invalid optimum {path}')
+                        if 'gp_fit_events' not in r:
+                            raise ValueError(f'Missing GP fit diagnostics {path}')
+                        fit_events.extend(dict(fid=fid, dimension=dim, instance=instance, seed=seed,
+                                               method=method, **event) for event in r['gp_fit_events'])
                         rows.append(dict(fid=fid, dimension=dim, instance=instance, seed=seed, method=method,
                                          fopt=prob.fopt, regret40=max(float(min(y[:40])-prob.fopt),1e-12),
                                          regret60=max(float(min(y[:60])-prob.fopt),1e-12)))
@@ -85,7 +89,8 @@ def main():
     with (args.output/'per_run.csv').open('x', newline='', encoding='utf-8') as f:
         writer = csv.DictWriter(f, fieldnames=list(rows[0])); writer.writeheader(); writer.writerows(rows)
     (args.output/'comparisons.json').write_text(json.dumps(all_groups, indent=2, allow_nan=False)+'\n', encoding='utf-8')
-    (args.output/'audit.json').write_text(json.dumps(dict(trajectories=len(rows), recomputed_values=audits), indent=2)+'\n', encoding='utf-8')
+    (args.output/'audit.json').write_text(json.dumps(dict(trajectories=len(rows), recomputed_values=audits,
+        fit_exception_count=sum(e['kind']=='exception' for e in fit_events), fit_events=fit_events), indent=2)+'\n', encoding='utf-8')
     print(f'Validated {len(rows)} trajectories and {audits} independently recomputed values.')
     print(json.dumps(primary, indent=2))
 
