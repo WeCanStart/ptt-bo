@@ -20,6 +20,7 @@ Methods (same model / basis / rank / MAP):
 """
 import numpy as np
 from scipy.optimize import minimize
+from scipy.linalg import solve_triangular, cho_solve
 from .tt import PTT, _safe_chol
 
 
@@ -45,12 +46,16 @@ def _chol_solve(L, b):
 class PTTRegressor:
     def __init__(self, bases, rank=4, method='vb', prior='anova', beta=None, alpha=1.0,
                  beta_grid=(1., 3., 10., 30., 100., 300., 1000.), n_sweeps=10, n_ens=8, seed=0, la_core=0,
-                 maxiter=1500, noise_floor=1e-6, a0=1e-3, b0=1e-3, learn_alpha=True, init_noise=0.05):
+                 maxiter=1500, noise_floor=1e-6, a0=1e-3, b0=1e-3, learn_alpha=True, init_noise=0.05,
+                 lafull_solver='primal'):
         self.bases, self.rank, self.method, self.prior = bases, rank, method, prior
         self.beta_fixed, self.alpha0, self.beta_grid = beta, alpha, beta_grid
         self.n_sweeps, self.n_ens, self.seed, self.la_core = n_sweeps, n_ens, seed, la_core
         self.maxiter, self.noise_floor, self.a0, self.b0 = maxiter, noise_floor, a0, b0
         self.learn_alpha, self.init_noise = learn_alpha, init_noise
+        if lafull_solver not in ('primal', 'dual'):
+            raise ValueError('lafull_solver must be primal or dual')
+        self.lafull_solver = lafull_solver
         self.d = len(bases)
         self.rng = np.random.default_rng(seed)
         r = [1] + [rank] * (self.d - 1) + [1]
@@ -208,7 +213,7 @@ class PTTRegressor:
         return beta, alpha
 
     # ------------------------------------------------------------------ fit
-    def fit(self, X, y, warm=None, reselect_beta=True):
+    def fit(self, X, y, warm=None, reselect_beta=True, warm_cores=True):
         y = np.asarray(y, float)
         self.ym, self.ys = y.mean(), y.std() + 1e-12
         z = (y - self.ym) / self.ys
@@ -223,7 +228,7 @@ class PTTRegressor:
         else:
             beta = self._select_beta(Phis, z, rng)
         self.beta_cv = beta
-        init = [W.copy() for W in warm.ptt.means] if (warm is not None and warm.ptt is not None) else self._init_cores(rng)
+        init = [W.copy() for W in warm.ptt.means] if (warm_cores and warm is not None and warm.ptt is not None) else self._init_cores(rng)
         meth = self.method
         if meth in ('ens', 'rms'):
             # 'ens': plain deep ensemble (random inits).  'rms': randomised-MAP / anchored ensemble
@@ -264,18 +269,33 @@ class PTTRegressor:
                     beta, self.alpha = self._vb_hyper(ptt, Phis, z)
         elif meth in ('la1', 'lablock', 'ladiag', 'lafull'):
             Js, _ = self._jacobians(cores, Phis)
-            Ps = [beta * J.T @ J + np.diag(self.alpha / v) for J, v in zip(Js, self.v0)]
             ptt.covs = [None] * self.d
             if meth == 'la1':
+                Ps = [beta * J.T @ J + np.diag(self.alpha / v) for J, v in zip(Js, self.v0)]
                 ptt.covs[self.la_core] = np.linalg.inv(Ps[self.la_core])
             elif meth == 'lablock':
+                Ps = [beta * J.T @ J + np.diag(self.alpha / v) for J, v in zip(Js, self.v0)]
                 ptt.covs = [np.linalg.inv(P) for P in Ps]
             elif meth == 'ladiag':
+                Ps = [beta * J.T @ J + np.diag(self.alpha / v) for J, v in zip(Js, self.v0)]
                 ptt.covs = [1.0 / np.diag(P) for P in Ps]
             else:
                 J = np.concatenate(Js, axis=1)
-                Pf = beta * J.T @ J + np.diag(np.concatenate(self.v0) ** -1 * self.alpha)
-                self.Lfull = _safe_chol(Pf)
+                prior_precision = np.concatenate(self.v0) ** -1 * self.alpha
+                if self.lafull_solver == 'dual':
+                    if not (np.isfinite(beta) and beta > 0 and np.all(np.isfinite(prior_precision))
+                            and np.all(prior_precision > 0)):
+                        raise ValueError('dual Laplace requires positive finite precisions')
+                    # Match the first jitter attempted by _safe_chol for the primal precision.
+                    jitter = 1e-12 * max((beta * np.sum(J * J) + np.sum(prior_precision)) / J.shape[1], 1e-30)
+                    self._dual_sqrt_d = np.sqrt(1.0 / (prior_precision + jitter))
+                    self._dual_A = np.sqrt(beta) * J * self._dual_sqrt_d
+                    self._dual_L = np.linalg.cholesky(np.eye(len(J)) + self._dual_A @ self._dual_A.T)
+                else:
+                    Pf = beta * J.T @ J + np.diag(prior_precision)
+                    self.Lfull = _safe_chol(Pf)
+                    # _safe_chol can return a non-triangular eigenfactor after repeated failures.
+                    self._Lfull_triangular = not np.any(np.triu(self.Lfull, 1))
         elif meth != 'map':
             raise ValueError(meth)
         self.ptt, self.beta = ptt, beta
@@ -295,8 +315,24 @@ class PTTRegressor:
             var = np.empty(N)
             for s in range(0, N, 512):
                 Js, _ = self._jacobians(self.ptt.means, [P[s:s + 512] for P in Phis])
-                V = np.linalg.solve(self.Lfull, np.concatenate(Js, axis=1).T)
-                var[s:s + 512] = np.sum(V ** 2, axis=0)
+                query_j = np.concatenate(Js, axis=1).T
+                if self.lafull_solver == 'dual':
+                    Z = self._dual_sqrt_d[:, None] * query_j
+                    AZ = self._dual_A @ Z
+                    V = solve_triangular(self._dual_L, AZ, lower=True)
+                    base = np.sum(Z * Z, axis=0)
+                    values = base - np.sum(V * V, axis=0)
+                    # Avoid cancellation near zero using the equivalent ridge residual norm.
+                    bad = values <= 1e-8 * base
+                    if np.any(bad):
+                        U = cho_solve((self._dual_L, True), AZ[:, bad])
+                        R = Z[:, bad] - self._dual_A.T @ U
+                        values[bad] = np.sum(R * R, axis=0) + np.sum(U * U, axis=0)
+                    var[s:s + 512] = values
+                else:
+                    V = (solve_triangular(self.Lfull, query_j, lower=True) if self._Lfull_triangular
+                         else np.linalg.solve(self.Lfull, query_j))
+                    var[s:s + 512] = np.sum(V ** 2, axis=0)
             return mu, np.sqrt(var)
         mu, var = self.ptt.moments(Phis=Phis, linearized=linearized)
         return mu, np.sqrt(var)
@@ -313,7 +349,15 @@ class PTTRegressor:
         if self.method in ('ens', 'rms'):
             return [W.copy() for W in self.members[rng.integers(len(self.members))].means]
         if self.method == 'lafull':
-            w = np.linalg.solve(self.Lfull.T, rng.standard_normal(self.Lfull.shape[0]))
+            if self.lafull_solver == 'dual':
+                z = rng.standard_normal(self._dual_sqrt_d.size)
+                noise = rng.standard_normal(self._dual_A.shape[0])
+                u = cho_solve((self._dual_L, True), self._dual_A @ z + noise)
+                w = self._dual_sqrt_d * (z - self._dual_A.T @ u)
+                return [W + dw for W, dw in zip(self.ptt.means, self._unpack(w))]
+            z = rng.standard_normal(self.Lfull.shape[0])
+            w = (solve_triangular(self.Lfull, z, lower=True, trans='T') if self._Lfull_triangular
+                 else np.linalg.solve(self.Lfull.T, z))
             return [W + dw for W, dw in zip(self.ptt.means, self._unpack(w))]
         if self.method == 'map':
             return [W.copy() for W in self.ptt.means]

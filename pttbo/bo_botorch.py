@@ -53,14 +53,18 @@ def _target(y, warp):
     return torch.tensor(-z, dtype=torch.float64).unsqueeze(-1)
 
 
-def run_logei(f, d, budget, n_init, seed, warp=False, noisy_acq=False):
+def run_logei(f, d, budget, n_init, seed, warp=False, noisy_acq=False, initial_X=None):
     torch = _imports()
     from botorch.acquisition.analytic import LogExpectedImprovement
     from botorch.acquisition import qLogNoisyExpectedImprovement
     from botorch.optim import optimize_acqf
     from torch.quasirandom import SobolEngine
     torch.manual_seed(seed)
-    X = SobolEngine(d, scramble=True, seed=seed).draw(n_init).to(torch.float64)
+    if initial_X is None:
+        X = SobolEngine(d, scramble=True, seed=seed).draw(n_init).to(torch.float64)
+    else:
+        from .bo import validate_initial_design
+        X = torch.tensor(validate_initial_design(initial_X, n_init, d, budget), dtype=torch.float64)
     y = f(X.numpy())
     times = [0.0] * n_init
     bounds = torch.stack([torch.zeros(d), torch.ones(d)])
@@ -101,7 +105,7 @@ class _TurboState:
             self.restart_triggered = True
 
 
-def run_turbo(f, d, budget, n_init, seed, warp=False, noisy=False):
+def run_turbo(f, d, budget, n_init, seed, warp=False, noisy=False, initial_X=None):
     torch = _imports()
     from botorch.generation import MaxPosteriorSampling
     from gpytorch.kernels import MaternKernel, ScaleKernel
@@ -109,13 +113,19 @@ def run_turbo(f, d, budget, n_init, seed, warp=False, noisy=False):
     from gpytorch.constraints import Interval
     from torch.quasirandom import SobolEngine
     torch.manual_seed(seed)
+    if initial_X is not None:
+        from .bo import validate_initial_design
+        initial_X = validate_initial_design(initial_X, n_init, d, budget)
     n_cand = min(5000, max(2000, 200 * d))
     Xall, yall, times = [], [], []
     restart = 0
     while len(yall) < budget:
         # (re)start: fresh Sobol design and a fresh trust region
         m0 = min(n_init, budget - len(yall))
-        Xl = SobolEngine(d, scramble=True, seed=seed * 100 + restart).draw(m0).to(torch.float64)
+        if restart == 0 and initial_X is not None:
+            Xl = torch.tensor(initial_X, dtype=torch.float64)
+        else:
+            Xl = SobolEngine(d, scramble=True, seed=seed * 100 + restart).draw(m0).to(torch.float64)
         yl = f(Xl.numpy())
         Xall.append(Xl.numpy()); yall.extend(yl.tolist()); times.extend([0.0] * m0)
         state = _TurboState(d)
@@ -149,12 +159,12 @@ def run_turbo(f, d, budget, n_init, seed, warp=False, noisy=False):
     return dict(X=np.vstack(Xall)[:budget], y=np.array(yall)[:budget], t=times[:budget])
 
 
-def run_botorch(prob, method, budget, n_init, seed, warp=False, noisy=False):
+def run_botorch(prob, method, budget, n_init, seed, warp=False, noisy=False, initial_X=None):
     f = lambda U: prob(np.asarray(U))
     if method == 'bt_logei':
-        return run_logei(f, prob.d, budget, n_init, seed, warp=warp)
+        return run_logei(f, prob.d, budget, n_init, seed, warp=warp, initial_X=initial_X)
     if method == 'bt_lognei':
-        return run_logei(f, prob.d, budget, n_init, seed, warp=warp, noisy_acq=True)
+        return run_logei(f, prob.d, budget, n_init, seed, warp=warp, noisy_acq=True, initial_X=initial_X)
     if method == 'bt_turbo':
-        return run_turbo(f, prob.d, budget, n_init, seed, warp=warp, noisy=noisy)
+        return run_turbo(f, prob.d, budget, n_init, seed, warp=warp, noisy=noisy, initial_X=initial_X)
     raise ValueError(method)

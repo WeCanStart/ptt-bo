@@ -1,0 +1,5 @@
+*.pdf binary
+*.pptx binary
+data/uci_independent/*.csv -text
+data/uci_independent/*.dat -text
+data/uci_independent/*.data -text

@@ -1,0 +1,103 @@
+{
+  "kind": "exploratory_paired_split_study",
+  "problems": [
+    "uci_airfoil",
+    "uci_wine_red",
+    "uci_abalone",
+    "uci_concrete",
+    "pendulum"
+  ],
+  "methods": [
+    "random",
+    "tt_tr",
+    "tt_tr_beta30",
+    "tt_tr_beta3"
+  ],
+  "splits": [
+    810,
+    811,
+    812,
+    813,
+    814,
+    815,
+    816,
+    817
+  ],
+  "seeds": [
+    1800,
+    1801
+  ],
+  "optimizer_seeds_by_split": {
+    "810": [
+      8101800,
+      8101801
+    ],
+    "811": [
+      8111800,
+      8111801
+    ],
+    "812": [
+      8121800,
+      8121801
+    ],
+    "813": [
+      8131800,
+      8131801
+    ],
+    "814": [
+      8141800,
+      8141801
+    ],
+    "815": [
+      8151800,
+      8151801
+    ],
+    "816": [
+      8161800,
+      8161801
+    ],
+    "817": [
+      8171800,
+      8171801
+    ]
+  },
+  "n_init": 8,
+  "budget": 40,
+  "test_fraction": 0.2,
+  "versions": {
+    "python": "3.12.16",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1",
+    "torch": "2.15.0",
+    "botorch": "0.18.1",
+    "jax": "0.12.1",
+    "gymnasium": "1.2.3"
+  },
+  "split_model": {
+    "uci_airfoil": "grouped_resampled_data",
+    "uci_wine_red": "grouped_resampled_data",
+    "uci_abalone": "grouped_resampled_data",
+    "uci_concrete": "grouped_resampled_data",
+    "pendulum": "independent_synthetic_episodes"
+  },
+  "code_sha256": {
+    "experiments/run_split_study.py": "438dc2ae0b17bc1bea2bfddae6cad4a15de758ee9de1aae4a55a63747dc4315e",
+    "experiments/analyze_split_study.py": "8a0925fe99b22dfcf4e2f823abcd15f431f28365eb82bfea668a74f1cbfcbb3e",
+    "experiments/run_baseline.py": "3560be76525a68bcf9e8ca266a71ddb389472c66f19a1860535b0077698c12a8",
+    "pttbo/applied.py": "8c3de45f16131c0048d1d92c0f153690fbb7e0ae78d99765e67031b028c9ab1d",
+    "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/infer.py": "e8d1856b3245bd4d24bfc64d920bb44ca6dc6958eac3cb1a3b0ab044a3a705d7",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3"
+  },
+  "data_sha256": {
+    "uci_airfoil": "74c75fd71783f1e6b71f8a622b993dc592897a97cd689c5090a07147a1b097b3",
+    "uci_wine_red": "4a402cf041b025d4566d954c3b9ba8635a3a8a01e039005d97d6a710278cf05e",
+    "uci_abalone": "de37cdcdcaaa50c309d514f248f7c2302a5f1f88c168905eba23fe2fbc78449f",
+    "uci_concrete": "8d4b15b6fc68cd932d745cbd663d5ceae66dd54422e99c1e4865f2936ab7e2af"
+  },
+  "heldout_rule": "argmin validation after all optimization jobs"
+}

@@ -1,0 +1,41 @@
+[
+  {
+    "problem": "uci_forest_fires",
+    "comparison": "tt_tr_transport minus tt_tr",
+    "n_splits": 8,
+    "mean_difference": 0.0022690764604146874,
+    "corrected_se": 0.00445603657029948,
+    "p_uncorrected": 0.6262573159234526,
+    "ci95_uncorrected": [
+      -0.008267775679699798,
+      0.012805928600529173
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "problem": "uci_energy",
+    "comparison": "tt_tr_transport minus tt_tr",
+    "n_splits": 8,
+    "mean_difference": 0.009393777204949279,
+    "corrected_se": 0.01660584346568225,
+    "p_uncorrected": 0.5892685926649146,
+    "ci95_uncorrected": [
+      -0.029872802972156533,
+      0.04866035738205509
+    ],
+    "p_holm": 1.0
+  },
+  {
+    "problem": "uci_power_plant",
+    "comparison": "tt_tr_transport minus tt_tr",
+    "n_splits": 8,
+    "mean_difference": 5.0197938613959214e-05,
+    "corrected_se": 0.0002737082914094786,
+    "p_uncorrected": 0.8596838381303189,
+    "ci95_uncorrected": [
+      -0.0005970193251149187,
+      0.0006974152023428371
+    ],
+    "p_holm": 1.0
+  }
+]

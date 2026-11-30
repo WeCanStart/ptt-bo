@@ -55,6 +55,27 @@ class FourierBasis:
         return self(u) @ (self.lam[:, None] * self(v).T)
 
 
+class IntegerMappedBasis:
+    """Apply an integer decoder in global coordinates before a local basis.
+
+    Physical bounds describe the current local model box, not integer limits.
+    Equal decoded integers map to equal features, including at rounded ties.
+    """
+    def __init__(self, basis, integer_min, integer_max, physical_min, physical_max):
+        if integer_max <= integer_min or physical_max <= physical_min:
+            raise ValueError('invalid integer or local bounds')
+        self.basis = basis
+        self.integer_min, self.integer_max = integer_min, integer_max
+        self.physical_min, self.physical_max = physical_min, physical_max
+        self.m, self.lam, self.const = basis.m, basis.lam, basis.const
+
+    def __call__(self, u):
+        x = self.physical_min + (self.physical_max - self.physical_min) * np.asarray(u)
+        decoded = np.rint(self.integer_min + (self.integer_max - self.integer_min) * x)
+        snapped = (decoded - self.integer_min) / (self.integer_max - self.integer_min)
+        return self.basis((snapped - self.physical_min) / (self.physical_max - self.physical_min))
+
+
 class OneHotBasis:
     """Discrete / grid TT: phi_j(x) = [x == j], x integer in {0..n-1}."""
 

@@ -1,0 +1,34 @@
+{
+  "validated": 102,
+  "reruns": [
+    {
+      "method": "ptt_fixed",
+      "d": 6,
+      "n": 20,
+      "seed": 30,
+      "nrmse_abs_difference": 0.0
+    },
+    {
+      "method": "gp_fit",
+      "d": 6,
+      "n": 20,
+      "seed": 30,
+      "nrmse_abs_difference": 0.0
+    },
+    {
+      "method": "ptt_fixed",
+      "d": 10,
+      "n": 1000,
+      "seed": 30,
+      "nrmse_abs_difference": 0.0
+    },
+    {
+      "method": "gp_fit",
+      "d": 10,
+      "n": 1000,
+      "seed": 30,
+      "nrmse_abs_difference": 0.0
+    }
+  ],
+  "warning_runs": 0
+}
