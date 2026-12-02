@@ -1,0 +1,64 @@
+{
+  "methods": {
+    "tt_average": {
+      "mean_gap_to_pool_oracle": 206.59579299268586,
+      "median_rank": 16.5,
+      "top_7": 7,
+      "mean_spearman": 0.32136904761904755
+    },
+    "tt_episodes": {
+      "mean_gap_to_pool_oracle": 243.21606307840153,
+      "median_rank": 23.5,
+      "top_7": 5,
+      "mean_spearman": 0.25134615384615383
+    },
+    "gp_average": {
+      "mean_gap_to_pool_oracle": 219.79072232550138,
+      "median_rank": 16.0,
+      "top_7": 7,
+      "mean_spearman": 0.23082417582417578
+    },
+    "gp_episodes": {
+      "mean_gap_to_pool_oracle": 217.2265953381696,
+      "median_rank": 16.5,
+      "top_7": 8,
+      "mean_spearman": 0.24942002442002442
+    }
+  },
+  "tt_effect": {
+    "mean": 36.620270085715624,
+    "ci95": [
+      -2.909284694748088,
+      76.14982486617933
+    ],
+    "negative": 7,
+    "n": 30
+  },
+  "gp_effect": {
+    "mean": -2.5641269873317736,
+    "ci95": [
+      -69.0211367050364,
+      63.89288273037285
+    ],
+    "negative": 12,
+    "n": 30
+  },
+  "interaction": {
+    "mean": 39.18439707304741,
+    "ci95": [
+      -37.55341764412627,
+      115.92221179022108
+    ],
+    "negative": 16,
+    "n": 30
+  },
+  "episode_tt_minus_gp": {
+    "mean": 25.989467740231895,
+    "ci95": [
+      -26.151766750592046,
+      78.13070223105584
+    ],
+    "negative": 11,
+    "n": 30
+  }
+}

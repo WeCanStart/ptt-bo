@@ -1,0 +1,158 @@
+{
+  "train_episodes_recomputed": 3600,
+  "heldout_episodes_recomputed": 5760,
+  "median_interaction_to_controller_var": 0.5209610708693566,
+  "median_rank_correlation_3_vs_21_pairs": 0.9018515338827838,
+  "posthoc_per_split": [
+    {
+      "split": 6100,
+      "ratio_interaction_to_controller_var": 0.5426676374573711,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9099816849816849
+    },
+    {
+      "split": 6101,
+      "ratio_interaction_to_controller_var": 0.8378316424668748,
+      "avg_rank_correlation_3_vs_21_pairs": 0.866569368131868
+    },
+    {
+      "split": 6102,
+      "ratio_interaction_to_controller_var": 1.4771747067909298,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8734947344322344
+    },
+    {
+      "split": 6103,
+      "ratio_interaction_to_controller_var": 0.11203507667730359,
+      "avg_rank_correlation_3_vs_21_pairs": 0.977466804029304
+    },
+    {
+      "split": 6104,
+      "ratio_interaction_to_controller_var": 3.5625010161916886,
+      "avg_rank_correlation_3_vs_21_pairs": 0.6054601648351647
+    },
+    {
+      "split": 6105,
+      "ratio_interaction_to_controller_var": 0.3442940851515193,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9096325549450549
+    },
+    {
+      "split": 6106,
+      "ratio_interaction_to_controller_var": 0.38638228744699377,
+      "avg_rank_correlation_3_vs_21_pairs": 0.899444826007326
+    },
+    {
+      "split": 6107,
+      "ratio_interaction_to_controller_var": 0.8247071926793765,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8572401556776555
+    },
+    {
+      "split": 6108,
+      "ratio_interaction_to_controller_var": 0.9885396568250784,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8039663461538461
+    },
+    {
+      "split": 6109,
+      "ratio_interaction_to_controller_var": 1.0008959533752582,
+      "avg_rank_correlation_3_vs_21_pairs": 0.850686813186813
+    },
+    {
+      "split": 6110,
+      "ratio_interaction_to_controller_var": 0.2617625371166649,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9544471153846152
+    },
+    {
+      "split": 6111,
+      "ratio_interaction_to_controller_var": 0.6823281884517186,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8976762820512819
+    },
+    {
+      "split": 6112,
+      "ratio_interaction_to_controller_var": 0.3067591041614779,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9424450549450548
+    },
+    {
+      "split": 6113,
+      "ratio_interaction_to_controller_var": 0.46512217979788445,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9618646978021977
+    },
+    {
+      "split": 6114,
+      "ratio_interaction_to_controller_var": 1.0012835673180704,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8586195054945054
+    },
+    {
+      "split": 6115,
+      "ratio_interaction_to_controller_var": 0.3526631684380731,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9182520604395603
+    },
+    {
+      "split": 6116,
+      "ratio_interaction_to_controller_var": 2.787836984594258,
+      "avg_rank_correlation_3_vs_21_pairs": 0.4490556318681318
+    },
+    {
+      "split": 6117,
+      "ratio_interaction_to_controller_var": 0.256288721832185,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9742101648351646
+    },
+    {
+      "split": 6118,
+      "ratio_interaction_to_controller_var": 0.499254504281342,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9591918498168497
+    },
+    {
+      "split": 6119,
+      "ratio_interaction_to_controller_var": 0.3161590867140015,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9239411630036629
+    },
+    {
+      "split": 6120,
+      "ratio_interaction_to_controller_var": 0.34950107187977586,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9431318681318681
+    },
+    {
+      "split": 6121,
+      "ratio_interaction_to_controller_var": 0.4531329479589266,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9042582417582417
+    },
+    {
+      "split": 6122,
+      "ratio_interaction_to_controller_var": 0.6292884338781645,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9186412545787543
+    },
+    {
+      "split": 6123,
+      "ratio_interaction_to_controller_var": 0.28245367302215674,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9335966117216117
+    },
+    {
+      "split": 6124,
+      "ratio_interaction_to_controller_var": 0.24446355573699888,
+      "avg_rank_correlation_3_vs_21_pairs": 0.9630036630036629
+    },
+    {
+      "split": 6125,
+      "ratio_interaction_to_controller_var": 0.6437124061658913,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8578124999999999
+    },
+    {
+      "split": 6126,
+      "ratio_interaction_to_controller_var": 2.837220987396923,
+      "avg_rank_correlation_3_vs_21_pairs": 0.7416037087912087
+    },
+    {
+      "split": 6127,
+      "ratio_interaction_to_controller_var": 0.7392183188415683,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8659970238095236
+    },
+    {
+      "split": 6128,
+      "ratio_interaction_to_controller_var": 0.5809609674246087,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8677026098901097
+    },
+    {
+      "split": 6129,
+      "ratio_interaction_to_controller_var": 0.4927075603443775,
+      "avg_rank_correlation_3_vs_21_pairs": 0.8802026098901099
+    }
+  ]
+}
