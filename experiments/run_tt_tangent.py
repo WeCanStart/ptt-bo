@@ -68,7 +68,8 @@ def replay(split):
         gp = fit('gp', loc(X[:i][inside]), y[:i][inside], 411000 + split, gp, i - N_INIT)
     candidates = loc(np.array(pool['candidates']))
     mu, sd = old.predict(candidates)
-    t_mu, t_sd = TangentPosterior(old).predict(candidates)
+    tangent = TangentPosterior(old)
+    t_mu, t_sd = tangent.predict(candidates)
     np.testing.assert_allclose(t_mu, mu, rtol=0., atol=1e-10)
     best = y.min()
     idx = int(np.argmax(ei_min(t_mu, t_sd, best)))
@@ -102,6 +103,8 @@ def replay(split):
                   for m, (u, s) in preds.items()}
     truth = np.array(pool['test_loss']).mean(axis=1)
     return dict(picked=selections, truth=truth.tolist(), gauge=changes,
+                tangent_ranks=[c.shape[-1] for c in tangent.geometry.left[:-1]],
+                singular_ratios=[ratios.tolist() for ratios in tangent.geometry.singular_ratios],
                 predictions={m: [u.tolist(), s.tolist()] for m, (u, s) in preds.items()})
 
 
@@ -172,6 +175,7 @@ def summarize(stage, rows):
         summary.update(raw_changed=sum(g['raw_choice_changed'] for g in gauges),
                        raw_median_relative_sd_delta=float(np.median([g['raw_median_relative_sd_delta'] for g in gauges])),
                        tangent_max_sd_delta=max(g['tangent_max_sd_delta'] for g in gauges),
+                       states_with_rank_drop=sum(min(r['tangent_ranks']) < 4 for r in rows),
                        tangent_vs_mean=stats(Y['tangent']-Y['mean']))
     elif 'mean' in Y:
         summary['tangent_vs_mean'] = stats(Y['tangent']-Y['mean'])

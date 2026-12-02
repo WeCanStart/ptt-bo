@@ -1,0 +1,227 @@
+{
+  "summary": {
+    "mean_scale": 1.1809084074012592,
+    "same_choice_as_tangent": 24,
+    "versus_full": {
+      "mean": 23.46572393528431,
+      "ci95": [
+        -4.629625183592605,
+        51.56107305416123
+      ],
+      "negative": 3,
+      "n": 30
+    }
+  },
+  "rows": [
+    {
+      "split": 6100,
+      "scale": 1.0518359599823188,
+      "index": 24,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6101,
+      "scale": 3.2035714741858023,
+      "index": 34,
+      "match": false,
+      "delta": 0.0
+    },
+    {
+      "split": 6102,
+      "scale": 1.1438145441190644,
+      "index": 15,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6103,
+      "scale": 0.691785396186765,
+      "index": 28,
+      "match": true,
+      "delta": 272.2165384280295
+    },
+    {
+      "split": 6104,
+      "scale": 0.7892204016258219,
+      "index": 52,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6105,
+      "scale": 1.0520075678682153,
+      "index": 45,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6106,
+      "scale": 1.20131997151898,
+      "index": 52,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6107,
+      "scale": 0.8265227245015235,
+      "index": 30,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6108,
+      "scale": 1.330774977971738,
+      "index": 40,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6109,
+      "scale": 0.9631886443370398,
+      "index": 43,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6110,
+      "scale": 0.9765043841273845,
+      "index": 33,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6111,
+      "scale": 1.0132562722540215,
+      "index": 6,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6112,
+      "scale": 1.0508094334349212,
+      "index": 7,
+      "match": false,
+      "delta": 197.3311787676679
+    },
+    {
+      "split": 6113,
+      "scale": 1.1148333375961303,
+      "index": 4,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6114,
+      "scale": 1.6203936993089094,
+      "index": 20,
+      "match": false,
+      "delta": 0.0
+    },
+    {
+      "split": 6115,
+      "scale": 0.9812939560291971,
+      "index": 43,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6116,
+      "scale": 0.7642529351239814,
+      "index": 32,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6117,
+      "scale": 1.1327848981399542,
+      "index": 27,
+      "match": true,
+      "delta": -13.21322610079801
+    },
+    {
+      "split": 6118,
+      "scale": 0.8799192897709319,
+      "index": 59,
+      "match": true,
+      "delta": -2.409869926304964
+    },
+    {
+      "split": 6119,
+      "scale": 0.8281765565510526,
+      "index": 58,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6120,
+      "scale": 1.1516712943845924,
+      "index": 45,
+      "match": true,
+      "delta": 196.43586700552578
+    },
+    {
+      "split": 6121,
+      "scale": 1.1325311828265812,
+      "index": 59,
+      "match": false,
+      "delta": -124.17268120432277
+    },
+    {
+      "split": 6122,
+      "scale": 0.9897966363260571,
+      "index": 29,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6123,
+      "scale": 1.138984787893995,
+      "index": 49,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6124,
+      "scale": 1.3065362371681488,
+      "index": 2,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6125,
+      "scale": 1.5210561787957617,
+      "index": 34,
+      "match": false,
+      "delta": 89.84628305457386
+    },
+    {
+      "split": 6126,
+      "scale": 2.2083539629481477,
+      "index": 36,
+      "match": true,
+      "delta": 0.0
+    },
+    {
+      "split": 6127,
+      "scale": 0.9106877442434287,
+      "index": 42,
+      "match": true,
+      "delta": 71.59525931471194
+    },
+    {
+      "split": 6128,
+      "scale": 1.4247557968636797,
+      "index": 36,
+      "match": false,
+      "delta": 0.0
+    },
+    {
+      "split": 6129,
+      "scale": 1.026611975953642,
+      "index": 1,
+      "match": true,
+      "delta": 16.342368719446085
+    }
+  ]
+}

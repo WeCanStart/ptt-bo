@@ -11,24 +11,36 @@ class WeightedTangent:
     coefficients inversely leaves its represented function unchanged.
     """
 
-    def __init__(self, cores, bases):
+    def __init__(self, cores, bases, rank_rtol=1e-6):
         self.weights = [np.sqrt(b.lam) for b in bases]
         self.left = [c / w[None, :, None] for c, w in zip(cores, self.weights)]
-        self.right = [c.copy() for c in self.left]
+        self._right_orthogonalize(self.left)
         self.complements = []
+        self.singular_ratios = []
         for i in range(len(cores) - 1):
             core = self.left[i]
-            head = core.shape[-1]
-            Q, R = np.linalg.qr(core.reshape(-1, head), mode='complete')
-            self.left[i] = Q[:, :head].reshape(core.shape)
+            rows, modes, cols = core.shape
+            Q, s, Vh = np.linalg.svd(core.reshape(-1, cols), full_matrices=True)
+            # With canonical frames these are the bond singular values, not the
+            # singular values of an arbitrarily parameterized individual core.
+            if not s[0] > 0:
+                raise ValueError('the zero tensor has no normalized tangent model')
+            self.singular_ratios.append(s / s[0])
+            head = np.count_nonzero(s > s[0] * rank_rtol)
+            self.left[i] = Q[:, :head].reshape(rows, modes, head)
             self.complements.append(Q[:, head:])
-            self.left[i + 1] = np.einsum('ab,bjc->ajc', R[:head], self.left[i + 1])
+            self.left[i + 1] = np.einsum('ab,bjc->ajc', s[:head, None] * Vh[:head], self.left[i + 1])
+        self.right = [c.copy() for c in self.left]
+        self._right_orthogonalize(self.right)
+
+    @staticmethod
+    def _right_orthogonalize(cores):
         for i in range(len(cores) - 1, 0, -1):
-            core = self.right[i]
+            core = cores[i]
             tail = core.shape[0]
             Q, R = np.linalg.qr(core.reshape(tail, -1).T)
-            self.right[i] = Q.T.reshape(core.shape)
-            self.right[i - 1] = np.einsum('ajb,bc->ajc', self.right[i - 1], R.T)
+            cores[i] = Q.T.reshape(core.shape)
+            cores[i - 1] = np.einsum('ajb,bc->ajc', cores[i - 1], R.T)
 
     def features(self, phis):
         """Prefix-horizontal tangent coordinates, concatenated over the cores."""

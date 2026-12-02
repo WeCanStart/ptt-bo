@@ -1,0 +1,38 @@
+{
+  "stage": "levy",
+  "splits": [
+    6500,
+    6501,
+    6502,
+    6503,
+    6504,
+    6505,
+    6506,
+    6507,
+    6508,
+    6509,
+    6510,
+    6511
+  ],
+  "methods": [
+    "full",
+    "tangent"
+  ],
+  "workers": 8,
+  "versions": {
+    "gymnasium": "1.2.3",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "hashes": {
+    "experiments/run_tt_tangent.py": "49c89a108e62eda55ce83613cc30b37db2a634ffeaceb1919f0575221e839d26",
+    "experiments/run_pendulum_structure.py": "c425a4733495694281cd74aa36ecda74a6fe9aa952aefc0d26ea726262e41a5f",
+    "pttbo/tangent.py": "96b4cc40dcf74b1a6fd4e63b4dcf6ca4797dedc333bc38130424085af428206b",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3",
+    "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6"
+  }
+}

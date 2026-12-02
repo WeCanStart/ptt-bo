@@ -11,13 +11,20 @@ full prescribed bond ranks, put independent isotropic Gaussian coordinates on
 an orthonormal basis for its tangent space in that metric. The induced kernel
 is the inner product of projected feature vectors. It depends on the tangent
 subspace, so changing the factorization while preserving that subspace
-preserves the kernel. A left QR sweep and a right QR sweep construct
+preserves the kernel. Canonicalization sweeps construct
 orthonormal prefix and suffix frames. At each site before the last, choose
 the left-orthogonal complement of the prefix frame extended by that site.
 The last site's variation is unrestricted. These mutually orthogonal blocks
 span the tangent space. The implementation is checked against a dense
-ambient-space SVD. Rank-deficient trains and ill-conditioned gauge changes
-are outside this experiment's numerical checks.
+ambient-space SVD.
+
+The initial replay failed its strict gauge check when the requested rank was
+used directly. Before looking at quality outcomes, we replaced the fixed-rank
+QR construction with canonical TT rounding by SVD. Drop bond singular values
+at or below (10^{-6}) of the leading value at that bond. Construct the
+covariance on the rounded train's effective-rank tangent space and retain the
+unrounded mean. The validation checks moderate gauge changes. Near the rank
+threshold and under ill-conditioned transforms the numerical rank may differ.
 
 Keep the fitted MAP mean, beta and Gaussian conditioning. Normalize prior
 variance to average one in standardized outcome units on 64 fixed local
@@ -51,3 +58,26 @@ with no correction for multiple comparisons. The split or start is the unit
 of aggregation. The study is exploratory, builds on prior inspected tasks,
 and does not test noninferiority. Use `experiments/run_tt_tangent.py` with
 stages `check`, `replay`, `pendulum`, and `levy`.
+
+After the replay revealed a rank drop in all 30 warm fits, an exploratory
+follow-up was set up to probe the source. Keep the 20 replay observations,
+box, nominal rank and beta fixed. Fit cold with the usual initialization,
+cold with ten times the usual initialization perturbation, and cold with
+one tenth the prior precision. Compare effective ranks and held-out losses
+of selections by the predictive mean with the saved warm fit. Check the
+maximum change in prediction when the numerically inactive ranks are
+rounded off. The cold fits use 1500 iterations and differ from the warm
+fits in initialization and optimization history. This does not isolate a
+causal effect of warm starts alone. The repeat uses the same regret pools
+and is exploratory. The script is `experiments/probe_tt_effective_rank.py`.
+
+The low effective ranks also motivate an independent engineering check of
+nominal rank 3 versus 4, using the existing dual-Laplace TR-PTT loop.
+On 24 new balanced Pendulum splits 6600–6623, use shared optimizer seeds
+and starting points, randomized ordering within each pair, full beta CV
+and a budget of 40 objective calls. Compare held-out loss and paired ratios
+of per-process CPU time (includes initialization and search, excludes
+held-out scoring). Runs are parallel across splits, so CPU time is
+descriptive and does not predict isolated wall-clock latency. No
+noninferiority claim is planned. The runner is
+`experiments/run_pendulum_rank3.py`.
