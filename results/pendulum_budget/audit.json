@@ -1,0 +1,14 @@
+{
+  "finalists": {
+    "splits": 54,
+    "status": "pass"
+  },
+  "headroom": {
+    "splits": 12,
+    "status": "pass"
+  },
+  "timing": {
+    "splits": 8,
+    "status": "pass"
+  }
+}
