@@ -10,11 +10,51 @@ except ImportError:
     torch = None
 
 if torch is not None:
+    from pttbo.tensor_completion import CoordinateTT, FitConfig, GradientTT
     from pttbo.torch_discrete import IndependentDiscreteTT, expected_squared_error
 
 
 @unittest.skipIf(torch is None, 'optional PyTorch dependency is not installed')
 class DiscreteTTTests(unittest.TestCase):
+    def test_covariance_between_points_matches_independent_shared_slice_products(self):
+        rng = np.random.default_rng(411)
+        model = IndependentDiscreteTT((2, 2, 2), rank=2, seed=7, initial_std=0.55)
+        x = torch.tensor([[0, 0, 0], [0, 1, 0], [1, 1, 1]], dtype=torch.long)
+        with torch.no_grad():
+            covariance = model.cross_covariance(x, x).numpy()
+            _, variance = model(x)
+            samples = [rng.normal(p.numpy(), s.numpy(), size=(300_000, *p.shape))
+                       for p, s in zip(model.means, model.scales)]
+        np.testing.assert_allclose(np.diag(covariance), variance, rtol=1e-12)
+        np.testing.assert_allclose(covariance, covariance.T, atol=1e-12)
+        self.assertAlmostEqual(covariance[0, 2], 0.)
+        draws = np.einsum('sbia,sbaj,sbjk->sbik', *(a[:, x[:, d]] for d, a in enumerate(samples)))
+        np.testing.assert_allclose(covariance, np.cov(draws[:, :, 0, 0], rowvar=False), atol=0.014)
+
+    def test_streaming_coordinates_match_conjugate_single_core_without_double_count(self):
+        config = FitConfig(rank=1, steps=4, update_steps=3, prior_std=2., noise_std=1.)
+        model = CoordinateTT((2,), (), 7, config, stream=True)
+        x = np.asarray([[0], [0], [1]])
+        y = np.asarray([2., 4., 7.])
+        model.fit(x[:1], y[:1])
+        model.fit(x, y)
+        expected_mean = [6 / 2.25, 7 / 1.25]
+        expected_var = [1 / 2.25, 1 / 1.25]
+        for _ in range(2):
+            mean, variance = model.predict(x[1:])
+            np.testing.assert_allclose(mean, expected_mean)
+            np.testing.assert_allclose(variance, expected_var)
+            model.fit(x, y)
+
+    def test_matched_objective_coordinate_and_adam_agree_for_one_core(self):
+        config = FitConfig(rank=1, steps=450, prior_std=0.7, noise_std=0.5)
+        x = np.asarray([[0], [1], [1]])
+        y = np.asarray([0.2, 0.6, 0.9])
+        methods = (CoordinateTT((2,), (), 81, config, stream=False), GradientTT((2,), (), 81, config))
+        for model in methods:
+            model.fit(x, y)
+        np.testing.assert_allclose(methods[0].predict(x), methods[1].predict(x), atol=1e-7)
+
     def test_intermediate_covariance_contributes_to_final_variance(self):
         model = IndependentDiscreteTT((1, 1, 1), rank=2)
         means = ([[[2., -1.]]], [[[1., 3.], [2., -1.]]], [[[2.], [1.]]])
