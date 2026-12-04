@@ -1,0 +1,8 @@
+{
+  "graph_ranks_checks": "pass",
+  "structure_objective_values": 16000,
+  "control_objective_values": 3200,
+  "control_held_out_values": 80,
+  "control_reference_values": 48,
+  "quadratic_controls_objective_values": 12800
+}
