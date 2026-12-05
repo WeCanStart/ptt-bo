@@ -189,12 +189,28 @@ class GradientTT:
 
 def ordered_basis(size, count, kind):
     count = min(size, count)
+    if count == 1:
+        return torch.ones((size, 1), dtype=torch.float64)
     if kind == 'cosine':
         phases = np.pi * (np.arange(size) + 0.5) / size
         return torch.from_numpy(np.cos(phases[:, None] * np.arange(count)))
     if kind == 'linear':
         location = np.linspace(0, count - 1, size)
         return torch.from_numpy(np.maximum(0., 1. - np.abs(location[:, None] - np.arange(count))))
+    if kind == 'cubic':
+        from scipy.interpolate import BSpline
+
+        degree = min(3, count - 1)
+        knots = np.r_[np.zeros(degree), np.linspace(0, 1, count - degree + 1), np.ones(degree)]
+        return torch.from_numpy(BSpline.design_matrix(np.linspace(0, 1, size), knots, degree).toarray())
+    if kind == 'lagrange':
+        from scipy.interpolate import BarycentricInterpolator
+
+        nodes = -np.cos(np.pi * np.arange(count) / (count - 1))
+        weights = (-1.) ** np.arange(count)
+        weights[[0, -1]] *= 0.5
+        interpolate = BarycentricInterpolator(nodes, np.eye(count), wi=weights)
+        return torch.from_numpy(interpolate(np.linspace(-1, 1, size)))
     raise ValueError(f'unknown ordered basis {kind}')
 
 
@@ -235,7 +251,7 @@ class BasisMeanTT(GradientTT):
             cores = self._cores()
             loss = (self._mean(x, cores) - y).square().mean()
             for axis in self.ordered_axes:
-                if len(cores[axis]) > 1:
+                if self.config.smoothness and len(cores[axis]) > 1:
                     loss = loss + self.config.smoothness * cores[axis].diff(dim=0).square().mean()
             loss.backward()
             self.optimizer.step()

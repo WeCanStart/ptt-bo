@@ -290,8 +290,10 @@ def build_model(name, shape, ordered, seed, base):
         return CoordinateTT(shape, ordered, seed, base, stream=name != 'coordinate', gamma=gamma,
                             paper_prior=gamma)
     if name.startswith('basis-'):
-        _, kind, count, rank = name.split('-')
-        config = replace(base, initialization='additive', smoothness=1., rank=int(rank))
+        _, kind, count, rank, *options = name.split('-')
+        if options not in ([], ['sm0'], ['sm1']):
+            raise ValueError(f'unknown basis options {options}')
+        config = replace(base, initialization='additive', smoothness=float(options != ['sm0']), rank=int(rank))
         return BasisMeanTT(shape, ordered, seed, config, kind, int(count))
     config = base
     for token in name.split('+')[1:]:
