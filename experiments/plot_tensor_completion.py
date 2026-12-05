@@ -11,7 +11,8 @@ from summarize_tensor_completion import load_runs
 
 TT = 'vi+additive+post0.15+sm1+decouple'
 PALETTE = {'Active TT': '#007d69', 'Random TT': '#729387', 'GP-ARD': '#2f61aa',
-           'SPTT': '#a06643', 'Main effects': '#66548e'}
+           'SPTT': '#a06643', 'Main effects': '#66548e', 'Mixed-input GP': '#413190'}
+MIXED_CONTROLS = {'flow_locked': 'flow_mixed_gp', 'amino_transfer': 'amino_mixed_gp'}
 PANELS = (
     ('Flow Injection', 'flow_locked', ((TT, 'space-var', 'Active TT'), (TT, 'random', 'Random TT'),
                                       ('gp-ard', 'random', 'GP-ARD'), ('sptt', 'variance', 'SPTT'))),
@@ -38,6 +39,9 @@ def main():
     legend = {}
     for ax, (title, folder, series) in zip(axes.ravel(), PANELS):
         runs = load_runs(args.runs_root / ('active_tt_' + folder))
+        if folder in MIXED_CONTROLS:
+            runs.update(load_runs(args.runs_root / ('active_tt_' + MIXED_CONTROLS[folder])))
+            series = (*series, ('gp-mixed', 'integrated', 'Mixed-input GP'))
         for model, policy, label in series:
             observations = [r['checkpoints'] for (m, p, _), r in runs.items() if (m, p) == (model, policy)]
             if not observations:
@@ -55,6 +59,7 @@ def main():
         ax.grid(axis='y', color='#d9dedb', lw=0.6)
         ax.set_ylim(bottom=0)
     fig.legend(legend.values(), legend.keys(), loc='outside upper center', ncols=len(legend), frameon=False)
+    args.output.parent.mkdir(exist_ok=True, parents=True)
     fig.savefig(args.output, dpi=180)
 
 

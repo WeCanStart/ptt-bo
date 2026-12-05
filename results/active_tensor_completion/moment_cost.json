@@ -1,0 +1,170 @@
+[
+  {
+    "rank": 2,
+    "batch": 32,
+    "forward": {
+      "direct_seconds": 0.0006220000796020031,
+      "kronecker_seconds": 0.0010002998169511557,
+      "time_ratio": 1.6081988568091725
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0014591999351978302,
+      "kronecker_seconds": 0.0021406998857855797,
+      "time_ratio": 1.4670367193343903
+    }
+  },
+  {
+    "rank": 2,
+    "batch": 128,
+    "forward": {
+      "direct_seconds": 0.0004056999459862709,
+      "kronecker_seconds": 0.0007193000055849552,
+      "time_ratio": 1.7729852140756674
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0016228000167757273,
+      "kronecker_seconds": 0.002694800030440092,
+      "time_ratio": 1.660586641966073
+    }
+  },
+  {
+    "rank": 2,
+    "batch": 512,
+    "forward": {
+      "direct_seconds": 0.0005260000471025705,
+      "kronecker_seconds": 0.001176200108602643,
+      "time_ratio": 2.2361216792311103
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0033681998029351234,
+      "kronecker_seconds": 0.00650590006262064,
+      "time_ratio": 1.9315659531098053
+    }
+  },
+  {
+    "rank": 4,
+    "batch": 32,
+    "forward": {
+      "direct_seconds": 0.0004875999875366688,
+      "kronecker_seconds": 0.0010009000543504953,
+      "time_ratio": 2.052707300931227
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0018907999619841576,
+      "kronecker_seconds": 0.00329469982534647,
+      "time_ratio": 1.7424898940071352
+    }
+  },
+  {
+    "rank": 4,
+    "batch": 128,
+    "forward": {
+      "direct_seconds": 0.0004979998338967562,
+      "kronecker_seconds": 0.0012423000298440456,
+      "time_ratio": 2.494579205224385
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0019320000428706408,
+      "kronecker_seconds": 0.005988000193610787,
+      "time_ratio": 3.0993789134256873
+    }
+  },
+  {
+    "rank": 4,
+    "batch": 512,
+    "forward": {
+      "direct_seconds": 0.0008572000078856945,
+      "kronecker_seconds": 0.0035328001249581575,
+      "time_ratio": 4.121325352844896
+    },
+    "forward_backward": {
+      "direct_seconds": 0.00408330000936985,
+      "kronecker_seconds": 0.02035150001756847,
+      "time_ratio": 4.98408149557181
+    }
+  },
+  {
+    "rank": 8,
+    "batch": 32,
+    "forward": {
+      "direct_seconds": 0.00077629997394979,
+      "kronecker_seconds": 0.002078099874779582,
+      "time_ratio": 2.6769289508104386
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0017613000236451626,
+      "kronecker_seconds": 0.008010799996554852,
+      "time_ratio": 4.5482313569586
+    }
+  },
+  {
+    "rank": 8,
+    "batch": 128,
+    "forward": {
+      "direct_seconds": 0.00064330012537539,
+      "kronecker_seconds": 0.0036625999491661787,
+      "time_ratio": 5.693454430820937
+    },
+    "forward_backward": {
+      "direct_seconds": 0.002308499999344349,
+      "kronecker_seconds": 0.04030829994007945,
+      "time_ratio": 17.46081869245296
+    }
+  },
+  {
+    "rank": 8,
+    "batch": 512,
+    "forward": {
+      "direct_seconds": 0.0018543999176472425,
+      "kronecker_seconds": 0.017920600017532706,
+      "time_ratio": 9.66382701325254
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0067813999485224485,
+      "kronecker_seconds": 0.15296079986728728,
+      "time_ratio": 22.555932554990335
+    }
+  },
+  {
+    "rank": 12,
+    "batch": 32,
+    "forward": {
+      "direct_seconds": 0.0008084001019597054,
+      "kronecker_seconds": 0.006300500128418207,
+      "time_ratio": 7.793789378730503
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0020892999600619078,
+      "kronecker_seconds": 0.044140800135210156,
+      "time_ratio": 21.12707652275178
+    }
+  },
+  {
+    "rank": 12,
+    "batch": 128,
+    "forward": {
+      "direct_seconds": 0.0008074999786913395,
+      "kronecker_seconds": 0.015781700145453215,
+      "time_ratio": 19.543901624653348
+    },
+    "forward_backward": {
+      "direct_seconds": 0.003585300175473094,
+      "kronecker_seconds": 0.18572119995951653,
+      "time_ratio": 51.80073937184629
+    }
+  },
+  {
+    "rank": 16,
+    "batch": 32,
+    "forward": {
+      "direct_seconds": 0.0006061000749468803,
+      "kronecker_seconds": 0.01047380012460053,
+      "time_ratio": 17.280644826711946
+    },
+    "forward_backward": {
+      "direct_seconds": 0.0024477001279592514,
+      "kronecker_seconds": 0.12044179998338223,
+      "time_ratio": 49.20610928095981
+    }
+  }
+]
