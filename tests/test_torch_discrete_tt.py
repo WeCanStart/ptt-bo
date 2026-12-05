@@ -11,12 +11,22 @@ except ImportError:
 
 if torch is not None:
     from pttbo.tensor_completion import (BasisMeanTT, CoordinateTT, FitConfig, GradientTT,
-                                         StructuredStreamingTT, _tridiagonal_marginals)
+                                         StructuredStreamingTT, _tridiagonal_marginals,
+                                         ordered_basis)
     from pttbo.torch_discrete import IndependentDiscreteTT, expected_squared_error
 
 
 @unittest.skipIf(torch is None, 'optional PyTorch dependency is not installed')
 class DiscreteTTTests(unittest.TestCase):
+    def test_spline_and_lagrange_bases_represent_constants_and_endpoints(self):
+        for kind in ('cubic', 'lagrange'):
+            basis = ordered_basis(61, 32, kind).numpy()
+            self.assertEqual(basis.shape, (61, 32))
+            np.testing.assert_allclose(basis.sum(axis=1), 1., atol=1e-14)
+            np.testing.assert_allclose(basis[[0, -1]], np.eye(32)[[0, -1]], atol=1e-14)
+            np.testing.assert_array_equal(ordered_basis(1, 32, kind).numpy(), [[1.]])
+        self.assertLessEqual(np.count_nonzero(ordered_basis(61, 32, 'cubic').numpy(), axis=1).max(), 4)
+
     def test_structured_streaming_matches_dense_one_core_posterior(self):
         rng = np.random.default_rng(16)
         size = 7
