@@ -18,6 +18,7 @@ from pttbo.completion_baselines import (AlternatingFactorization, GradientFactor
                                         StreamingBayesianCP, StreamingSparseTucker)
 from pttbo.tensor_completion import (CoordinateTT, FitConfig, GradientTT,
                                      acquisition_score, additive_design, main_effects)
+from pttbo.completion_calibration import calibration_metrics, gaussian_intervals, nearest_scale
 
 
 @lru_cache(maxsize=8)
@@ -341,7 +342,19 @@ def run_one(args, seed, method, policy):
     torch.set_num_threads(1)
     observed, truth, ordered = load_tensor(args.dataset, args.source, args.truth_seed)
     shape = observed.shape
-    active, pool, test = split_indices(observed, seed, args.start, args.test_size, args.pool_size, args.split)
+    reserve = getattr(args, 'calibration_reserve', 0)
+    use_calibration = getattr(args, 'calibrate', False)
+    requested_count = getattr(args, 'calibration_count', 0)
+    calibration_count = (requested_count or reserve) if use_calibration else 0
+    if reserve < 0 or (use_calibration and reserve < 1):
+        raise ValueError('calibration requires a positive reserve size')
+    if not 0 <= calibration_count <= reserve or (requested_count and not use_calibration):
+        raise ValueError('calibration count must be between zero and the reserve, and requires --calibrate')
+    active, pool, holdout = split_indices(observed, seed, args.start, args.test_size + reserve,
+                                         args.pool_size, args.split)
+    test, calibration = holdout[:args.test_size], holdout[args.test_size:]
+    if len(calibration) != reserve:
+        raise ValueError('not enough entries for the calibration reserve')
     n_init = len(active)
     if args.budget < n_init or args.budget > n_init + len(pool):
         raise ValueError('invalid budget for the available pool')
@@ -385,6 +398,7 @@ def run_one(args, seed, method, policy):
         if len(set(selected)) != len(selected) or not np.isin(selected[n_init:], pool).all():
             raise ValueError(f'{file} contains repeated or unavailable replay indices')
     rng = np.random.default_rng(seed + 50601)
+    shuffle_rng = np.random.default_rng(seed + 351107)
     checkpoints = sorted(set([n_init, args.budget, *[n for n in args.checkpoints if n_init <= n <= args.budget]]))
     times = dict(fit=0., predict=0., select=0.)
     history = np.empty(args.budget, dtype=np.int64)
@@ -395,6 +409,10 @@ def run_one(args, seed, method, policy):
     test_x = decode(test)
     test_truth = truth.ravel()[test].astype(float)
     test_observed = (y[test].astype(float) - location) / scale
+    if use_calibration:
+        used = calibration[:calibration_count]
+        calibration_x = decode(used)
+        calibration_y = (y[used].astype(float) - location) / scale
     scores = {}
     pool = pool.copy()
     batch = args.batch_size
@@ -414,6 +432,25 @@ def run_one(args, seed, method, policy):
                                            getattr(model, 'noise_variance', np.nan)), times=dict(times))
             if getattr(args, 'report_objective', False):
                 scores[str(n)]['training_objective'] = objective_metrics(model, x, y_train)
+            if reserve and not use_calibration:
+                sd = np.sqrt(np.maximum(var + getattr(model, 'noise_variance', 0.), 0.))
+                scores[str(n)]['gaussian_intervals'] = gaussian_intervals(np.abs(test_observed - mu), sd)
+                scores[str(n)]['observation_budget'] = n
+            if use_calibration:
+                start = perf_counter()
+                cal_mean, cal_var = model.predict(calibration_x)
+                observation_var = getattr(model, 'noise_variance', 0.)
+                cal_sd = np.sqrt(np.maximum(cal_var + observation_var, 0.))
+                test_sd = np.sqrt(np.maximum(var + observation_var, 0.))
+                ref_sd = np.sqrt(np.maximum(model.predict(x)[1] + observation_var, 0.)).mean()
+                dimensions = x.shape[1]
+                all_distance = nearest_scale(np.vstack((calibration_x, test_x)), x, model_shape, ordered)
+                scores[str(n)]['calibration'] = calibration_metrics(
+                    np.abs(calibration_y - cal_mean), cal_sd, all_distance[:calibration_count],
+                    np.abs(test_observed - mu), test_sd, all_distance[calibration_count:],
+                    ref_sd, n ** (-1 / dimensions))
+                scores[str(n)]['calibration_seconds'] = perf_counter() - start
+                scores[str(n)]['observation_budget'] = n + calibration_count
         if n == args.budget:
             break
         start = perf_counter()
@@ -431,7 +468,8 @@ def run_one(args, seed, method, policy):
             if policy == 'integrated':
                 sample = rng.choice(pool, min(args.references, len(pool)), replace=False)
                 references = decode(sample)
-            scores_acq = acquisition_score(policy, model, candidates, x, model_shape, references, ordered)
+            scores_acq = acquisition_score(policy, model, candidates, x, model_shape, references, ordered,
+                                           rng=shuffle_rng)
             selected = indices[int(np.argmax(scores_acq))]
             history[n] = pool[selected]
             pool[selected] = pool[-1]
@@ -441,7 +479,8 @@ def run_one(args, seed, method, policy):
     return dict(dataset=args.dataset, seed=seed, method=method, policy=policy, shape=shape,
                 split=args.split, axis_order=order, location=location, scale=scale,
                 config=asdict(getattr(model, 'config', config)),
-                history=history.tolist(), test=test.tolist(), checkpoints=scores)
+                history=history.tolist(), test=test.tolist(), calibration=calibration.tolist(),
+                calibration_count=calibration_count, checkpoints=scores)
 
 
 def main():
@@ -459,12 +498,14 @@ def main():
     parser.add_argument('--quantize', type=lambda x: list(map(int, x.split(','))))
     for name, value in dict(start=24, budget=100, test_size=300, pool_size=6000, candidates=128,
                             references=48, workers=4, steps=80, update_steps=6, rank=3,
-                            batch_size=1, truth_seed=3271).items():
+                            batch_size=1, truth_seed=3271, calibration_reserve=0, calibration_count=0).items():
         parser.add_argument('--' + name.replace('_', '-'), type=int, default=value)
     parser.add_argument('--split', choices=['random', 'block'], default='random')
     parser.add_argument('--raw-target', action='store_true')
     parser.add_argument('--fit-from-scratch', action='store_true')
     parser.add_argument('--report-objective', action='store_true')
+    parser.add_argument('--calibrate', action='store_true',
+                        help='Reveal calibration labels at evaluation, in addition to the fitting budget')
     args = parser.parse_args()
     pairs = ([pair.split(':', 1) for pair in args.pairs.split(',')] if args.pairs else
              [(m, p) for m in args.methods.split(',') for p in args.policies.split(',')])
@@ -473,7 +514,8 @@ def main():
     manifest.pop('output')
     root = Path(__file__).resolve().parents[1]
     sources = (Path(__file__), root / 'pttbo/torch_discrete.py',
-               root / 'pttbo/tensor_completion.py', root / 'pttbo/completion_baselines.py')
+               root / 'pttbo/tensor_completion.py', root / 'pttbo/completion_baselines.py',
+               root / 'pttbo/completion_calibration.py')
     manifest['code_sha256'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     if args.source:
         manifest['data_sha256'] = hashlib.sha256(Path(args.source).read_bytes()).hexdigest()

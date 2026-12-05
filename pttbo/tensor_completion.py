@@ -330,25 +330,45 @@ def coverage_score(candidates, observed, shape):
     return result
 
 
-def acquisition_score(policy, model, candidates, observed, shape, references, ordered_axes=()):
+def squared_separation(candidates, observed, shape, ordered_axes):
+    distance = np.zeros((len(candidates), len(observed)))
+    for axis, cardinality in enumerate(shape):
+        delta = candidates[:, axis, None] - observed[None, :, axis]
+        if axis in ordered_axes:
+            distance += (delta / max(1, cardinality - 1)) ** 2
+        else:
+            distance += delta != 0
+    return distance.min(axis=1)
+
+
+def acquisition_score(policy, model, candidates, observed, shape, references, ordered_axes=(), rng=None):
     if policy == 'coverage-then-space':
         covered = all(2 * len(np.unique(observed[:, axis])) >= shape[axis] for axis in ordered_axes)
         policy = 'space-var' if covered else 'coverage'
     if policy == 'coverage':
         return coverage_score(candidates, observed, shape)
-    if policy in ('maximin', 'space-var'):
-        distance = np.zeros((len(candidates), len(observed)))
-        for axis, cardinality in enumerate(shape):
-            delta = candidates[:, axis, None] - observed[None, :, axis]
-            if axis in ordered_axes:
-                distance += (delta / max(1, cardinality - 1)) ** 2
-            else:
-                distance += delta != 0
-        separation = distance.min(axis=1)
+    if policy in ('maximin', 'space-var', 'space-shuffled', 'space-count', 'space-slope'):
+        separation = squared_separation(candidates, observed, shape, ordered_axes)
         if policy == 'maximin':
             return separation
-        _, var = model.predict(candidates)
-        return (0.25 + var / max(var.mean(), 1e-15)) * separation
+        if policy == 'space-count':
+            weight = coverage_score(candidates, observed, shape)
+        elif policy == 'space-slope':
+            weight = np.zeros(len(candidates))
+            for axis in ordered_axes:
+                # Average local changes across a fixed fraction of this ordered axis.
+                stride = max(1, shape[axis] // 16)
+                low, high = candidates.copy(), candidates.copy()
+                low[:, axis] = np.maximum(0, low[:, axis] - stride)
+                high[:, axis] = np.minimum(shape[axis] - 1, high[:, axis] + stride)
+                weight += (model.predict(high)[0] - model.predict(low)[0]) ** 2
+        else:
+            _, weight = model.predict(candidates)
+            if policy == 'space-shuffled':
+                if rng is None:
+                    raise ValueError('shuffling requires a separate random stream')
+                weight = rng.permutation(weight)
+        return (0.25 + weight / max(weight.mean(), 1e-15)) * separation
     mean, var = model.predict(candidates)
     if policy == 'variance':
         return var
