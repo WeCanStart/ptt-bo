@@ -101,23 +101,46 @@ def basis_penalty(archive, path):
 
 def optimization(archive, path):
     runs = list(archived_runs(archive, 'basis_penalty_bo'))
-    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(7.1, 2.65), layout='constrained')
-    positions = dot_axes(fig, axes, BO_LABELS, 'Простой регрет')
-    offsets = np.linspace(-0.25, 0.25, 6)
-    for ax, (task, title) in zip(axes, (('qubo-0', 'QUBO-0'), ('nas101', 'NAS-Bench-101'))):
+    manifest = json.loads(archive.read('basis_penalty_bo/manifest.json'))
+    start, budget = manifest['start'], manifest['budget']
+    seeds = [int(seed) for seed in manifest['seeds'].split(',')]
+    tasks = (('qubo-0', 'QUBO-0'), ('nas101', 'NAS-Bench-101'))
+    by_run = {(run['problem'], run['method'], run['seed']): run for run in runs}
+    expected = {(task, method, seed) for task, _ in tasks for method in BO_METHODS for seed in seeds}
+    if by_run.keys() != expected or len(runs) != len(expected):
+        raise ValueError('Incomplete or duplicate BO trajectories')
+
+    fig, axes = plt.subplots(1, 2, sharex=True, figsize=(7.1, 2.85), layout='constrained')
+    counts = np.arange(start, budget + 1)
+    colors = (GREEN, OCHRE, BLUE, '#9c4e7a', '#56662e', '#62676c')
+    styles = ('-', '--', '-.', (0, (5, 1, 1, 1, 1, 1)), (0, (6, 2)), ':')
+    for ax, (task, title) in zip(axes, tasks):
         ax.set_title(title, fontsize=10)
-        for y, method in zip(positions, BO_METHODS):
-            values = [min(run['y']) - run['minimum'] for run in runs
-                      if run['problem'] == task and run['method'] == method]
-            if len(values) != 6:
-                raise ValueError(f'{task}: expected six runs for {method}')
-            color = GREEN if method == BO_TT else BLUE
-            light = ax.scatter(sorted(values), y + offsets, color=color, alpha=0.36, s=15, zorder=2)
-            center = ax.scatter(np.median(values), y, marker='D', color=color, s=32, zorder=3)
-        ax.set_xlim(left=-0.02 * ax.get_xlim()[1])
-        ax.xaxis.set_major_locator(MaxNLocator(4, prune='lower'))
-    fig.legend((light, center), ('Отдельный старт', 'Медиана'), loc='outside upper center',
-               frameon=False, ncols=2)
+        ax.grid(axis='y', color='#dce2e6', lw=0.6)
+        ax.yaxis.set_major_locator(MaxNLocator(4))
+        ax.yaxis.set_major_formatter(FuncFormatter(comma))
+        for method, label, color, style in zip(BO_METHODS, BO_LABELS, colors, styles):
+            trajectories = []
+            for seed in seeds:
+                run = by_run[task, method, seed]
+                ref = by_run[task, 'random', seed]
+                values = np.asarray(run['y'])
+                if (values.shape != (budget,) or not np.isfinite(values).all()
+                        or run['n_init'] != start or run['minimum'] != ref['minimum']
+                        or run['y'][:start] != ref['y'][:start]
+                        or run['history'][:start] != ref['history'][:start]):
+                    raise ValueError(f'{task}, {method}, seed {seed}: invalid BO trajectory')
+                trajectories.append(np.minimum.accumulate(values)[start - 1:] - run['minimum'])
+            center = np.median(trajectories, axis=0)
+            ax.step(counts, center, where='post', label=label, color=color, linestyle=style,
+                    lw=1.9 if method == BO_TT else 1.3, zorder=4 if method == BO_TT else 3)
+        ax.set_ylim(bottom=0)
+    axes[0].xaxis.set_major_locator(FixedLocator(np.linspace(start, budget, 6, dtype=int)))
+    axes[0].set_xlim(start, budget)
+    fig.supxlabel('Число вычислений целевой функции', fontsize=9)
+    fig.supylabel('Простой регрет', fontsize=9)
+    handles, labels = axes[0].get_legend_handles_labels()
+    fig.legend(handles, labels, loc='outside upper center', frameon=False, ncols=3)
     save(fig, path)
 
 
