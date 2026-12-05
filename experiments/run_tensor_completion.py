@@ -51,13 +51,15 @@ def load_tensor(name, source, seed):
         values = read_carphone(path, short=name == 'carphone-small')
     elif path.suffix == '.mat':
         from scipy.io import loadmat
+        shapes = {'flow': ((12, 100, 89), (12, 89, 100)),
+                  'amino': ((5, 201, 61), (5, 61, 201))}[name]
         values, = (v for v in loadmat(path).values() if isinstance(v, np.ndarray)
-                   and v.shape in ((12, 100, 89), (12, 89, 100)))
-        if values.shape == (12, 89, 100):
+                   and v.shape in shapes)
+        if values.shape == shapes[1]:
             values = values.transpose(0, 2, 1)
     else:
         values = np.load(path, allow_pickle=False)
-    axes = {'flow': (1, 2), 'alog': ()}.get(name, tuple(range(values.ndim)))
+    axes = {'flow': (1, 2), 'amino': (1, 2), 'alog': ()}.get(name, tuple(range(values.ndim)))
     return values, values, axes
 
 
@@ -80,6 +82,8 @@ def read_carphone(path, *, short):
 
 
 def split_indices(values, seed, n_init, n_test, limit, split):
+    if min(n_init, n_test, limit) < 1:
+        raise ValueError('initial, test, and pool sizes must be positive')
     rng = np.random.default_rng(seed)
     valid = np.flatnonzero(np.isfinite(values.ravel()))
     rng.shuffle(valid)
@@ -100,12 +104,21 @@ def split_indices(values, seed, n_init, n_test, limit, split):
 class EnsembleTT:
     noise_variance = 0.25 ** 2
 
-    def __init__(self, shape, ordered, seed, config):
+    def __init__(self, shape, ordered, seed, config, *, bootstrap=False):
         self.members = [GradientTT(shape, ordered, seed + i * 8191, config, 'mean') for i in range(5)]
+        self.weights = np.empty((0, len(self.members)), dtype=int)
+        self.rng = np.random.default_rng(seed + 962381)
+        self.bootstrap = bootstrap
 
     def fit(self, x, y):
-        for member in self.members:
-            member.fit(x, y)
+        if self.bootstrap and len(x) > len(self.weights):
+            arrival = self.rng.poisson(1, size=(len(x) - len(self.weights), len(self.members)))
+            self.weights = np.concatenate((self.weights, arrival))
+        for i, member in enumerate(self.members):
+            selected = np.repeat(np.arange(len(x)), self.weights[:, i]) if self.bootstrap else np.arange(len(x))
+            if not len(selected):
+                selected = np.arange(len(x))
+            member.fit(x[selected], y[selected])
 
     def predict(self, x):
         means = np.stack([m.predict(x)[0] for m in self.members])
@@ -117,14 +130,24 @@ class GPCompletion:
         from pttbo.gp import AdditiveGP, ARDGP, GPRegressor, HammingGP
         self.shape = np.maximum(1, np.asarray(shape) - 1)
         self.ordinal = method != 'gp-hamming'
-        self.can_reuse = method in ('gp-matern', 'gp-ard')
+        self.can_reuse = method in ('gp-matern', 'gp-ard', 'gp-mixed')
+        self.category_blocks = ({i: np.eye(size) for i, size in enumerate(shape) if i not in ordered}
+                                if method == 'gp-mixed' else {})
         self.last_optimized = None
         cls = {'gp-matern': GPRegressor, 'gp-ard': ARDGP, 'gp-additive': AdditiveGP,
-               'gp-hamming': HammingGP}[method]
+               'gp-hamming': HammingGP, 'gp-mixed': ARDGP}[method]
         self.model = cls(seed=seed)
 
+    def encode(self, x):
+        if not self.ordinal:
+            return x
+        if not self.category_blocks:
+            return x / self.shape
+        return np.column_stack([self.category_blocks[i][x[:, i]] if i in self.category_blocks
+                                else x[:, i] / self.shape[i] for i in range(x.shape[1])])
+
     def fit(self, x, y):
-        encoded = x / self.shape if self.ordinal else x
+        encoded = self.encode(x)
         if self.can_reuse:
             optimize = self.last_optimized is None or len(x) - self.last_optimized >= 8
             self.model.fit(encoded, y, optimize=optimize)
@@ -134,7 +157,7 @@ class GPCompletion:
             self.model.fit(encoded, y)
 
     def predict(self, x):
-        mean, sd = self.model.predict(x / self.shape if self.ordinal else x)
+        mean, sd = self.model.predict(self.encode(x))
         return mean, sd ** 2
 
     @property
@@ -146,8 +169,7 @@ class GPCompletion:
     def cross_covariance(self, x, z):
         from scipy.linalg import cho_solve
         from pttbo.gp import AdditiveGP, ARDGP, GPRegressor
-        if self.ordinal:
-            x, z = x / self.shape, z / self.shape
+        x, z = self.encode(x), self.encode(z)
         m = self.model
         if isinstance(m, GPRegressor):
             joint = m.gp.predict(np.vstack((x, z)), return_cov=True)[1]
@@ -230,10 +252,16 @@ def build_model(name, shape, ordered, seed, base):
         return SAASCompletion(shape, seed)
     if name == 'ensemble':
         return EnsembleTT(shape, ordered, seed, base)
+    if name == 'ensemble-smooth':
+        config = replace(base, initialization='additive', smoothness=1.)
+        return EnsembleTT(shape, ordered, seed, config, bootstrap=True)
     if name in ('cp-als', 'tucker-als'):
         return AlternatingFactorization(shape, seed, base, name[:-4])
     if name in ('cp-weighted', 'tucker-weighted'):
         return GradientFactorization(shape, seed, base, name.split('-')[0])
+    if name in ('cp-smooth', 'tucker-smooth'):
+        config = replace(base, initialization='additive', smoothness=1.)
+        return GradientFactorization(shape, seed, config, name.split('-')[0], ordered)
     if name == 'post':
         return StreamingBayesianCP(shape, seed, base)
     if name == 'bass':
@@ -322,13 +350,26 @@ def run_one(args, seed, method, policy):
     scale = 1. if args.raw_target else max(1e-8, float(y[active].std()))
     config = FitConfig(rank=args.rank, steps=args.steps, update_steps=args.update_steps)
     # Keep pool IDs stable so axis-order ablations share the same data.
-    order = args.axis_order if args.axis_order is not None else list(range(len(shape)))
-    if sorted(order) != list(range(len(shape))):
+    factors = getattr(args, 'quantize', None)
+    if factors is not None:
+        if len(factors) != len(shape) or any(k < 2 or n % k for n, k in zip(shape, factors)):
+            raise ValueError('quantization factors must divide their corresponding mode sizes')
+        feature_shape = (*[n // k for n, k in zip(shape, factors)], *factors)
+        ordered = (*ordered, *[i + len(shape) for i in ordered])
+        factors = np.asarray(factors)
+    else:
+        feature_shape = shape
+    order = args.axis_order if args.axis_order is not None else list(range(len(feature_shape)))
+    if sorted(order) != list(range(len(feature_shape))):
         raise ValueError('axis order must be a permutation of the input axes')
-    model_shape = tuple(shape[i] for i in order)
+    model_shape = tuple(feature_shape[i] for i in order)
     ordered = tuple(i for i, orig in enumerate(order) if orig in ordered)
+
     def decode(ids):
-        return np.asarray(np.unravel_index(ids, shape)).T[:, order].copy()
+        labels = np.asarray(np.unravel_index(ids, shape)).T
+        if factors is not None:
+            labels = np.hstack((labels // factors, labels % factors))
+        return labels[:, order].copy()
     model = build_model(method, model_shape, ordered, seed, config)
     replay = None
     replay_request = getattr(args, 'replay', None)
@@ -340,6 +381,9 @@ def run_one(args, seed, method, policy):
             raise ValueError(f'{file} uses a different evaluation panel')
         if len(replay['history']) < args.budget:
             raise ValueError(f'{file} has fewer observations than requested')
+        selected = replay['history'][:args.budget]
+        if len(set(selected)) != len(selected) or not np.isin(selected[n_init:], pool).all():
+            raise ValueError(f'{file} contains repeated or unavailable replay indices')
     rng = np.random.default_rng(seed + 50601)
     checkpoints = sorted(set([n_init, args.budget, *[n for n in args.checkpoints if n_init <= n <= args.budget]]))
     times = dict(fit=0., predict=0., select=0.)
@@ -395,7 +439,8 @@ def run_one(args, seed, method, policy):
             n += 1
         times['select'] += perf_counter() - start
     return dict(dataset=args.dataset, seed=seed, method=method, policy=policy, shape=shape,
-                split=args.split, axis_order=order, location=location, scale=scale, config=asdict(config),
+                split=args.split, axis_order=order, location=location, scale=scale,
+                config=asdict(getattr(model, 'config', config)),
                 history=history.tolist(), test=test.tolist(), checkpoints=scores)
 
 
@@ -411,6 +456,7 @@ def main():
     parser.add_argument('--seeds', type=lambda x: list(map(int, x.split(','))), default=[0, 1, 2])
     parser.add_argument('--checkpoints', type=lambda x: list(map(int, x.split(','))), default=[32, 64, 128, 256])
     parser.add_argument('--axis-order', type=lambda x: list(map(int, x.split(','))))
+    parser.add_argument('--quantize', type=lambda x: list(map(int, x.split(','))))
     for name, value in dict(start=24, budget=100, test_size=300, pool_size=6000, candidates=128,
                             references=48, workers=4, steps=80, update_steps=6, rank=3,
                             batch_size=1, truth_seed=3271).items():
@@ -425,8 +471,9 @@ def main():
     args.output.mkdir(parents=True, exist_ok=True)
     manifest = vars(args).copy()
     manifest.pop('output')
-    sources = (Path(__file__), Path('pttbo/torch_discrete.py'),
-               Path('pttbo/tensor_completion.py'), Path('pttbo/completion_baselines.py'))
+    root = Path(__file__).resolve().parents[1]
+    sources = (Path(__file__), root / 'pttbo/torch_discrete.py',
+               root / 'pttbo/tensor_completion.py', root / 'pttbo/completion_baselines.py')
     manifest['code_sha256'] = {p.name: hashlib.sha256(p.read_bytes()).hexdigest() for p in sources}
     if args.source:
         manifest['data_sha256'] = hashlib.sha256(Path(args.source).read_bytes()).hexdigest()

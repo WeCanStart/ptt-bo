@@ -2,7 +2,10 @@
 
 import argparse
 from concurrent.futures import ProcessPoolExecutor, as_completed
+from contextlib import redirect_stdout
 from functools import lru_cache
+from io import StringIO
+import hashlib
 import json
 from pathlib import Path
 import sys
@@ -19,12 +22,13 @@ from run_tensor_completion import build_model
 
 @lru_cache(maxsize=8)
 def problem(name, source):
-    if name == 'nas101':
+    if name in ('nas101', 'pendulum'):
         table = np.loadtxt(source, delimiter=',')
-        if table.shape != (243, 7):
-            raise ValueError('expected the repository’s NAS-Bench-101 chain table')
-        x = np.rint(table[:, :5] * 2).astype(int)
-        return x, table[:, 5], table[:, 6], (3,) * 5
+        dims = 5 if name == 'nas101' else 6
+        if table.shape != (3 ** dims, dims + 2):
+            raise ValueError(f'unexpected finite grid dimensions for {name}')
+        x = np.rint(table[:, :dims] * 2).astype(int)
+        return x, table[:, dims], table[:, dims + 1], (3,) * dims
     name, instance = name.rsplit('-', 1)
     number = int(instance)
     rng = np.random.default_rng(700 + number)
@@ -75,6 +79,8 @@ def _botorch_scores(method, x, y, pool, seed, iteration):
 def run_one(args, name, method, seed):
     torch.set_num_threads(1)
     points, y, heldout, shape = problem(name, args.source)
+    if not 0 < args.start < args.budget <= len(y):
+        raise ValueError('require 0 < start < budget <= number of eligible points')
     rng = np.random.default_rng(seed)
     permutation = rng.permutation(len(y))
     history = permutation[:args.start].tolist()
@@ -86,7 +92,8 @@ def run_one(args, name, method, seed):
     config = FitConfig(steps=args.steps, update_steps=args.update_steps)
     method_name, _, policy = method.partition(':')
     if method_name.startswith(('vi', 'sptt', 'gp-', 'saas')):
-        model = build_model(method_name, shape, (), seed, config)
+        ordered = tuple(range(len(shape))) if name == 'pendulum' else ()
+        model = build_model(method_name, shape, ordered, seed, config)
     if method_name.startswith('turbo'):
         from pttbo.bo_botorch import _TurboState
         region = _TurboState(len(shape))
@@ -98,7 +105,7 @@ def run_one(args, name, method, seed):
         es = cma.CMAEvolutionStrategy(normalized_x[history[np.argmin(y[history])]], 0.27,
                                       {'bounds': [0, 1], 'seed': seed + 1, 'verbose': -9})
         proposals, results, index = es.ask(), [], 0
-    if method_name == 'hebo':
+    if method_name.startswith('hebo'):
         import pandas as pd
         from hebo.design_space.design_space import DesignSpace
         from hebo.optimizers.hebo import HEBO
@@ -107,8 +114,13 @@ def run_one(args, name, method, seed):
                                     for c, n in zip(columns, shape)])
         np.random.seed(seed)
         torch.manual_seed(seed)
-        opt = HEBO(space, rand_sample=args.start, scramble_seed=seed)
+        options = dict(optimizer='adam', lr=0.01, num_epochs=60,
+                       noise_lb=8e-4, pred_likeli=False) if method_name == 'hebo-adam' else None
+        opt = HEBO(space, rand_sample=args.start, scramble_seed=seed, model_config=options)
         opt.observe(pd.DataFrame(points[history], columns=columns), target[history, None])
+    if method_name == 'sobol':
+        from scipy.stats import qmc
+        sequence = qmc.Sobol(len(shape), scramble=True, seed=seed).random_base2((args.budget - 1).bit_length())
     if method_name == 'protes':
         index_map = {tuple(x): i for i, x in enumerate(points)}
         seen = set()
@@ -138,8 +150,7 @@ def run_one(args, name, method, seed):
         if method_name == 'random':
             index = available[0]
         elif method_name == 'sobol':
-            from scipy.stats import qmc
-            goal = qmc.Sobol(len(shape), scramble=True, seed=seed).random_base2(8)[step]
+            goal = sequence[step]
             index = available[np.argmin(np.sum((normalized_x[available] - goal) ** 2, axis=1))]
         elif method_name == 'anneal':
             distance = np.sum(points[candidates] != points[anneal_incumbent], axis=1)
@@ -157,8 +168,13 @@ def run_one(args, name, method, seed):
                 es.tell(proposals, results)
                 proposals, results, index = es.ask(), [], 0
             chosen = int(pick)
-        elif method_name == 'hebo':
-            p = opt.suggest(n_suggestions=1)[columns].to_numpy(dtype=int)[0]
+        elif method_name.startswith('hebo'):
+            log = StringIO()
+            with redirect_stdout(log):
+                proposal = opt.suggest(n_suggestions=1)
+            if 'give up fitting' in log.getvalue() or 'output random predictions' in log.getvalue():
+                raise FloatingPointError('HEBO GP failed and fell back to random predictions')
+            p = proposal[columns].to_numpy(dtype=int)[0]
             index = available[np.argmin(np.sum((points[available] - p) ** 2, axis=1))]
             opt.observe(pd.DataFrame(points[[index]], columns=columns), target[[index], None])
         elif method_name.startswith(('bt-', 'turbo')):
@@ -219,6 +235,15 @@ def main():
         parser.add_argument('--' + k.replace('_', '-'), type=int, default=v)
     args = parser.parse_args()
     args.output.mkdir(parents=True, exist_ok=True)
+    manifest = vars(args).copy()
+    manifest.pop('output')
+    manifest['code_sha256'] = hashlib.sha256(Path(__file__).read_bytes()).hexdigest()
+    if any(p in ('nas101', 'pendulum') for p in args.problems.split(',')):
+        manifest['data_sha256'] = hashlib.sha256(Path(args.source).read_bytes()).hexdigest()
+    metadata = args.output / 'manifest.json'
+    if metadata.exists() and json.loads(metadata.read_text()) != manifest:
+        raise ValueError('existing manifest describes a different experiment')
+    metadata.write_text(json.dumps(manifest, indent=2) + '\n')
     jobs = [(p, m, int(s)) for p in args.problems.split(',') for m in args.methods.split(',')
             for s in args.seeds.split(',')]
     errors = 0

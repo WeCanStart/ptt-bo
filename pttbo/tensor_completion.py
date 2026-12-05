@@ -137,7 +137,7 @@ class GradientTT:
         for _ in range(steps):
             self.optimizer.zero_grad(set_to_none=True)
             if self.config.decoupled:
-                mu, covariance = self.model.prefix_moments(x, self.model.n_cores, scales_only=True)
+                mu, covariance = self.model._prefix_moments(x, self.model.n_cores, True)
                 mean, variance = mu[:, 0], covariance[:, 0, 0]
             else:
                 mean, variance = self.model(x)
@@ -331,6 +331,9 @@ def coverage_score(candidates, observed, shape):
 
 
 def acquisition_score(policy, model, candidates, observed, shape, references, ordered_axes=()):
+    if policy == 'coverage-then-space':
+        covered = all(2 * len(np.unique(observed[:, axis])) >= shape[axis] for axis in ordered_axes)
+        policy = 'space-var' if covered else 'coverage'
     if policy == 'coverage':
         return coverage_score(candidates, observed, shape)
     if policy in ('maximin', 'space-var'):

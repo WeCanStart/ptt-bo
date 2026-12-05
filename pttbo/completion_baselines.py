@@ -7,10 +7,12 @@ import torch
 class GradientFactorization:
     """Sparse weighted least squares on observed entries (CP or Tucker)."""
 
-    def __init__(self, shape, seed, config, kind):
+    def __init__(self, shape, seed, config, kind, ordered=()):
         rng = torch.Generator().manual_seed(seed)
         rank = config.rank
         self.config = config
+        self.shape = shape
+        self.ordered = ordered
         self.factors = [torch.nn.Parameter(torch.randn(n, rank, generator=rng, dtype=torch.float64) / rank ** 0.5)
                         for n in shape]
         self.core = None
@@ -21,6 +23,32 @@ class GradientFactorization:
         self.optimizer = torch.optim.Adam(parameters, lr=config.lr)
         self.fitted = False
 
+    @torch.no_grad()
+    def initialize_additive(self, x, y):
+        from pttbo.tensor_completion import main_effects
+
+        weights = main_effects(x, y, self.shape, self.ordered, smooth=2., ridge=0.25)
+        if self.core is None:
+            order = len(self.factors)
+            if self.config.rank < order:
+                raise ValueError('additive CP initialization requires at least one component per mode')
+            for axis, (factor, effect) in enumerate(zip(self.factors, weights)):
+                factor.mul_(0.06)
+                factor[:, :order] = 1.
+                factor[:, axis] = torch.from_numpy(effect + y.mean() / order)
+        else:
+            if self.config.rank < 2:
+                raise ValueError('additive Tucker initialization requires rank at least two')
+            self.core.mul_(0.06)
+            self.core[(0,) * len(self.factors)] = float(y.mean())
+            for axis, (factor, effect) in enumerate(zip(self.factors, weights)):
+                factor.mul_(0.06)
+                factor[:, 0] = 1.
+                factor[:, 1] = torch.from_numpy(effect)
+                index = [0] * len(self.factors)
+                index[axis] = 1
+                self.core[tuple(index)] = 1.
+
     def forward(self, x):
         rows = [factor[x[:, i]] for i, factor in enumerate(self.factors)]
         if self.core is None:
@@ -30,6 +58,8 @@ class GradientFactorization:
         return torch.einsum(equation, self.core, *rows)
 
     def fit(self, x, y):
+        if not self.fitted and self.config.initialization == 'additive':
+            self.initialize_additive(x, y)
         x, y = torch.as_tensor(x, dtype=torch.long), torch.as_tensor(y, dtype=torch.float64)
         steps = self.config.update_steps if self.fitted else self.config.steps
         for _ in range(steps):
@@ -38,7 +68,11 @@ class GradientFactorization:
             penalty = sum(factor.square().mean() for factor in self.factors)
             if self.core is not None:
                 penalty = penalty + self.core.square().mean()
-            (error + 0.01 * penalty).backward()
+            loss = error + 0.01 * penalty
+            if self.config.smoothness:
+                loss = loss + self.config.smoothness * sum(
+                    self.factors[i].diff(dim=0).square().mean() for i in self.ordered if self.shape[i] > 1)
+            loss.backward()
             self.optimizer.step()
         self.fitted = True
 

@@ -43,9 +43,12 @@ class IndependentDiscreteTT(nn.Module):
             self.scales.append(nn.Parameter(std))
 
     @torch.jit.export
-    def prefix_moments(self, indices: Tensor, n_cores: int,
-                       scales_only: bool = False) -> tuple[Tensor, Tensor]:
+    def prefix_moments(self, indices: Tensor, n_cores: int) -> tuple[Tensor, Tensor]:
         """Return batched mean vectors and covariance matrices for a prefix."""
+        return self._prefix_moments(indices, n_cores, False)
+
+    def _prefix_moments(self, indices: Tensor, n_cores: int,
+                        scales_only: bool) -> tuple[Tensor, Tensor]:
         if indices.ndim != 2 or indices.dtype != torch.long:
             raise ValueError('indices must be a two-dimensional long tensor')
         if n_cores < 0 or n_cores > self.n_cores or indices.shape[1] < n_cores:

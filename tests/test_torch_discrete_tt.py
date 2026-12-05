@@ -55,6 +55,17 @@ class DiscreteTTTests(unittest.TestCase):
             model.fit(x, y)
         np.testing.assert_allclose(methods[0].predict(x), methods[1].predict(x), atol=1e-7)
 
+    def test_decoupled_fit_follows_mean_only_updates_and_learns_scales(self):
+        config = FitConfig(rank=2, steps=12, posterior_std=0.15, decoupled=True)
+        x = np.asarray([[0, 0], [1, 0], [0, 1]])
+        y = np.asarray([0.2, 0.6, 0.9])
+        mean_only = GradientTT((2, 2), (), 81, config, 'mean')
+        decoupled = GradientTT((2, 2), (), 81, config)
+        for model in (mean_only, decoupled):
+            model.fit(x, y)
+        np.testing.assert_allclose(mean_only.predict(x)[0], decoupled.predict(x)[0], atol=1e-12)
+        self.assertFalse(np.allclose(mean_only.predict(x)[1], decoupled.predict(x)[1]))
+
     def test_intermediate_covariance_contributes_to_final_variance(self):
         model = IndependentDiscreteTT((1, 1, 1), rank=2)
         means = ([[[2., -1.]]], [[[1., 3.], [2., -1.]]], [[[2.], [1.]]])
