@@ -23,3 +23,27 @@
 - SPTT в исходном масштабе цели под теми же фиксированным и активным правилами проверяет чувствительность базового метода к стандартизации.
 - GP с one-hot кодированием категориальной оси, константный прогноз со средним по всем накопленным наблюдениям и активный TT без сглаживания служат дополнительными ориентирами.
 - Для изоляции оптимизатора на тех же фиксированных индексах сравниваем Adam и координатные обновления при общем гауссовском априоре, фиксированном шуме, общей инициализации и одном вариационном критерии. В этой паре оптимизаторы стартуют заново на каждом контрольном бюджете с лимитом 375 шагов или проходов. Помимо тестовой ошибки сохраняем значение общей цели и время.
+
+## Повтор основного сравнения
+
+Из корня репозитория запустите в PowerShell с Python, NumPy, SciPy и PyTorch. Укажите путь к исходному файлу `td_swnir.mat` с контрольной суммой из начала протокола. Команда повторяет фиксированные траектории для сглаженного TT, SPTT и абляции штрафа. Значения для сверки и манифесты всех серий находятся в [архиве SW-NIR](../results/swnir_transfer/README.md).
+
+```powershell
+$env:MKL_THREADING_LAYER = 'SEQUENTIAL'
+$env:OMP_NUM_THREADS = '1'
+$env:OPENBLAS_NUM_THREADS = '1'
+$env:MKL_NUM_THREADS = '1'
+$seeds = (266..281) -join ','
+$arms = 'vi+additive+post0.15+sm1+decouple:random,sptt:random,vi+additive+post0.15+decouple:random'
+python experiments/run_tensor_completion.py --dataset swnir-spectra --source td_swnir.mat `
+  --output results/reproduced_swnir --axis-order '2,0,1' --split random --seeds $seeds `
+  --start 64 --budget 320 --pool-size 6000 --test-size 1024 --checkpoints '64,128,224,320' `
+  --steps 100 --update-steps 7 --batch-size 1 --rank 3 --workers 1 --pairs $arms
+```
+
+Для перестроения рисунков из сохранённых журналов в том же окружении нужен Matplotlib. Для сборки статьи выполните `tectonic tt_completion.tex` из каталога `paper`.
+
+```powershell
+python experiments/plot_swnir_transfer.py results/swnir_transfer/runs.zip --output paper/tt_completion_curves.pdf
+python experiments/plot_completion_paper.py results --output paper
+```
