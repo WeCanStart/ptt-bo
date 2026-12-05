@@ -170,25 +170,26 @@ class AdditiveGP:
         nll += (p[-1] - np.log(1e-3)) ** 2 / 18.0; g[-1] += (p[-1] - np.log(1e-3)) / 9.0
         return nll, g
 
-    def fit(self, X, y):
+    def fit(self, X, y, optimize=True):
         X = np.asarray(X); y = np.asarray(y, float)
         self.X = X; self.ym, self.ys = y.mean(), y.std() + 1e-12
         z = (y - self.ym) / self.ys
         d = X.shape[1]
-        Rs = [np.abs(X[:, i:i + 1] - X[:, i][None]) for i in range(d)]
-        rng = np.random.default_rng(self.seed)
-        starts = [np.concatenate([np.full(d, np.log(0.3)), np.full(d, np.log(1.0 / d)), [np.log(1e-3)]])]
-        starts += [np.concatenate([rng.uniform(-3, 0.5, d), rng.uniform(-4, 0, d), [np.log(1e-2)]]) for _ in range(self.n_restarts)]
-        if getattr(self, 'p_warm', None) is not None:
-            starts = [self.p_warm] + starts[:1]
-        bounds = [(np.log(1e-2), np.log(1e2))] * d + [(np.log(1e-4), np.log(1e2))] * d + [(np.log(1e-6), np.log(0.5))]
-        best = None
-        for s in starts:
-            r = minimize(self._nll, s, args=(Rs, z), jac=True, method='L-BFGS-B', bounds=bounds, options={'maxiter': 300})
-            if best is None or r.fun < best.fun:
-                best = r
-        p = best.x
-        self.p_best = p
+        if optimize or not hasattr(self, 'p_best'):
+            Rs = [np.abs(X[:, i:i + 1] - X[:, i][None]) for i in range(d)]
+            rng = np.random.default_rng(self.seed)
+            starts = [np.concatenate([np.full(d, np.log(0.3)), np.full(d, np.log(1.0 / d)), [np.log(1e-3)]])]
+            starts += [np.concatenate([rng.uniform(-3, 0.5, d), rng.uniform(-4, 0, d), [np.log(1e-2)]]) for _ in range(self.n_restarts)]
+            if getattr(self, 'p_warm', None) is not None:
+                starts = [self.p_warm] + starts[:1]
+            bounds = [(np.log(1e-2), np.log(1e2))] * d + [(np.log(1e-4), np.log(1e2))] * d + [(np.log(1e-6), np.log(0.5))]
+            best = None
+            for s in starts:
+                r = minimize(self._nll, s, args=(Rs, z), jac=True, method='L-BFGS-B', bounds=bounds, options={'maxiter': 300})
+                if best is None or r.fun < best.fun:
+                    best = r
+            self.p_best = best.x
+        p = self.p_best
         self.ls, self.ss, self.noise = np.exp(p[:d]), np.exp(p[d:2 * d]), np.exp(p[-1])
         K = self._K(X, X) + (self.noise + 1e-8) * np.eye(len(z))
         self.c = cho_factor(K, lower=True); self.a = cho_solve(self.c, z)

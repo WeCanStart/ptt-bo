@@ -15,6 +15,23 @@ def conformal_radius(residual, scale, alpha):
     return float(np.partition(residual / scale, k - 1)[k - 1])
 
 
+def weighted_conformal_radii(scores, calibration_weights, test_weights, alpha):
+    """Split-conformal weighted quantiles with a test-specific mass at infinity."""
+    scores = np.asarray(scores, dtype=float)
+    calibration_weights = np.asarray(calibration_weights, dtype=float)
+    test_weights = np.asarray(test_weights, dtype=float)
+    if (scores.ndim != 1 or calibration_weights.shape != scores.shape or test_weights.ndim != 1
+            or not 0 < alpha < 1 or not np.isfinite(scores).all() or (scores < 0).any()
+            or not np.isfinite(calibration_weights).all() or (calibration_weights <= 0).any()
+            or not np.isfinite(test_weights).all() or (test_weights <= 0).any()):
+        raise ValueError('Expected finite scores, positive finite aligned weights and 0 < alpha < 1')
+    order = np.argsort(scores)
+    cumulative = np.cumsum(calibration_weights[order])
+    total = cumulative[-1] if len(cumulative) else 0.
+    cutoffs = np.nextafter((1 - alpha) * (total + test_weights), -np.inf)
+    return np.r_[scores[order], np.inf][np.searchsorted(cumulative, cutoffs)]
+
+
 def rank_correlation(a, b):
     a, b = rankdata(a), rankdata(b)
     a, b = a - a.mean(), b - b.mean()

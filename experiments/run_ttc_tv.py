@@ -129,7 +129,7 @@ def export(args, seed, observed, ordered):
     return run, dims
 
 
-def solve(job):
+def solve(job, timeout=360):
     path, octave, upstream = job
     output = path.with_suffix('.out.mat')
     pending = path.with_suffix('.partial.mat')
@@ -141,7 +141,7 @@ def solve(job):
                f"addpath('{quote(DRIVER.parent)}'); ttc_tv_octave('{quote(path)}', "
                f"'{quote(upstream)}', '{quote(pending)}')"]
     start = perf_counter()
-    done = subprocess.run(command, capture_output=True, text=True, errors='replace', timeout=360)
+    done = subprocess.run(command, capture_output=True, text=True, errors='replace', timeout=timeout)
     if done.returncode == 0:
         pending.replace(output)
     return path, done.returncode, done.stdout + done.stderr, perf_counter() - start

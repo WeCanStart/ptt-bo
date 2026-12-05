@@ -8,7 +8,7 @@ except ImportError:
     torch = None
 
 if torch is not None:
-    from pttbo.completion_calibration import calibration_metrics, conformal_radius
+    from pttbo.completion_calibration import calibration_metrics, conformal_radius, weighted_conformal_radii
     from pttbo.tensor_completion import acquisition_score, squared_separation
 
 
@@ -19,6 +19,16 @@ class CompletionCalibrationTests(unittest.TestCase):
         self.assertEqual(conformal_radius(error, np.ones_like(error), 0.1), 37.)
         self.assertEqual(conformal_radius(error, np.ones_like(error), 0.05), 39.)
         self.assertTrue(np.isinf(conformal_radius(error[:5], np.ones(5), 0.05)))
+
+    def test_weighted_conformal_uses_test_mass_and_reduces_to_unweighted(self):
+        np.testing.assert_array_equal(weighted_conformal_radii(
+            [3, 1, 2], [3, 1, 2], [1, 2, 8], 0.6), [2, 3, 3])
+        self.assertTrue(np.isinf(weighted_conformal_radii([3, 1, 2], [3, 1, 2], [10], 0.6)[0]))
+        scores = np.arange(1., 41.)
+        for alpha in (0.05, 0.1, 0.2):
+            np.testing.assert_array_equal(weighted_conformal_radii(
+                scores, np.ones(40), np.ones(4), alpha),
+                np.full(4, conformal_radius(scores, np.ones(40), alpha)))
 
     def test_scores_use_calibration_residuals_and_keep_test_width_fixed(self):
         cal_error = np.linspace(0.01, 0.5, 40)

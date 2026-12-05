@@ -162,10 +162,10 @@ class GPCompletion:
         return np.column_stack([self.category_blocks[i][x[:, i]] if i in self.category_blocks
                                 else x[:, i] / self.shape[i] for i in range(x.shape[1])])
 
-    def fit(self, x, y):
+    def fit(self, x, y, *, refit_kernel=True):
         encoded = self.encode(x)
         if self.can_reuse:
-            optimize = self.last_optimized is None or len(x) - self.last_optimized >= 8
+            optimize = self.last_optimized is None or (refit_kernel and len(x) - self.last_optimized >= 8)
             self.model.fit(encoded, y, optimize=optimize)
             if optimize:
                 self.last_optimized = len(x)
