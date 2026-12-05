@@ -10,12 +10,47 @@ except ImportError:
     torch = None
 
 if torch is not None:
-    from pttbo.tensor_completion import CoordinateTT, FitConfig, GradientTT
+    from pttbo.tensor_completion import (BasisMeanTT, CoordinateTT, FitConfig, GradientTT,
+                                         StructuredStreamingTT, _tridiagonal_marginals)
     from pttbo.torch_discrete import IndependentDiscreteTT, expected_squared_error
 
 
 @unittest.skipIf(torch is None, 'optional PyTorch dependency is not installed')
 class DiscreteTTTests(unittest.TestCase):
+    def test_structured_streaming_matches_dense_one_core_posterior(self):
+        rng = np.random.default_rng(16)
+        size = 7
+        strength = 3.
+        initial = rng.uniform(size=size).mean()
+        diff = np.diff(np.eye(size), axis=0)
+        base = np.eye(size) + strength * (diff.T @ diff)
+        x = np.asarray([[0], [1], [1], [3], [4], [6], [6]])
+        y = np.linspace(-1, 1, len(x))
+        model = StructuredStreamingTT((size,), (0,), 16, FitConfig(rank=1, steps=1, update_steps=1), strength)
+        precision, natural = base.copy(), base @ np.full(size, initial)
+        for sl in (slice(0, 3), slice(3, None)):
+            noise_precision = model.shape_parameter / model.rate
+            coords, values = x[sl, 0], y[sl]
+            np.add.at(precision, (coords, coords), noise_precision)
+            np.add.at(natural, coords, noise_precision * values)
+            model.fit_batch(x[sl], values)
+            means, variances = model.predict(np.arange(size)[:, None])
+            np.testing.assert_allclose(means, np.linalg.solve(precision, natural))
+            np.testing.assert_allclose(variances, np.diag(np.linalg.inv(precision)))
+        means, variances = _tridiagonal_marginals(np.diag(precision), np.diag(precision, 1), natural)
+        np.testing.assert_allclose(means, np.linalg.solve(precision, natural))
+        np.testing.assert_allclose(variances, np.diag(np.linalg.inv(precision)))
+
+    def test_linear_basis_with_full_grid_matches_direct_mean_updates(self):
+        x = np.array([[0, 0], [0, 3], [1, 2], [1, 3]])
+        y = np.array([-.5, 1., 1.5, 0.])
+        config = FitConfig(rank=2, steps=7, smoothness=1., initialization='additive')
+        direct = GradientTT((2, 4), (1,), 17, config, 'mean')
+        basis = BasisMeanTT((2, 4), (1,), 17, config, 'linear', 4)
+        for model in (direct, basis):
+            model.fit(x, y)
+        np.testing.assert_allclose(direct.predict(x)[0], basis.predict(x)[0], atol=1e-12)
+
     def test_covariance_between_points_matches_independent_shared_slice_products(self):
         rng = np.random.default_rng(411)
         model = IndependentDiscreteTT((2, 2, 2), rank=2, seed=7, initial_std=0.55)
