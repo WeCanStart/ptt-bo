@@ -54,15 +54,21 @@ def load_tensor(name, source, seed):
         from scipy.io import loadmat
         shapes = {'flow': ((12, 100, 89), (12, 89, 100)),
                   'amino': ((5, 201, 61), (5, 61, 201)),
-                  'swnir': ((301, 241, 8),)}[name]
+                  'swnir': ((301, 241, 8),),
+                  'swnir-spectra': ((301, 241, 8),)}[name]
         values, = (v for v in loadmat(path).values() if isinstance(v, np.ndarray)
                    and v.shape in shapes)
         if values.shape != shapes[0]:
             values = values.transpose(0, 2, 1)
     else:
         values = np.load(path, allow_pickle=False)
+    if name == 'swnir-spectra':
+        expected = np.arange(800, 1101)[:, None]
+        if values.shape != (301, 241, 8) or not np.all(values[:, 0, :] == expected):
+            raise ValueError('SW-NIR source has an unexpected wavelength grid or shape')
+        values = values[:, 1:, :].copy()
     axes = {'flow': (1, 2), 'amino': (1, 2), 'swnir': (0, 1),
-            'alog': ()}.get(name, tuple(range(values.ndim)))
+            'swnir-spectra': (0, 1), 'alog': ()}.get(name, tuple(range(values.ndim)))
     return values, values, axes
 
 
