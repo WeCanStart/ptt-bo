@@ -187,6 +187,69 @@ class GradientTT:
                                            torch.as_tensor(z, dtype=torch.long)).numpy()
 
 
+def ordered_basis(size, count, kind):
+    count = min(size, count)
+    if kind == 'cosine':
+        phases = np.pi * (np.arange(size) + 0.5) / size
+        return torch.from_numpy(np.cos(phases[:, None] * np.arange(count)))
+    if kind == 'linear':
+        location = np.linspace(0, count - 1, size)
+        return torch.from_numpy(np.maximum(0., 1. - np.abs(location[:, None] - np.arange(count))))
+    raise ValueError(f'unknown ordered basis {kind}')
+
+
+class BasisMeanTT(GradientTT):
+    """Deterministic TT with compact mean fibers on ordered axes."""
+
+    def __init__(self, shape, ordered_axes, seed, config, kind, count):
+        if count < 2:
+            raise ValueError('basis needs at least two functions')
+        super().__init__(shape, ordered_axes, seed, config, objective='mean')
+        self.model.scales = torch.nn.ParameterList()
+        self.prior_scales = []
+        self.bases = {axis: ordered_basis(shape[axis], count, kind) for axis in ordered_axes}
+
+    def _mean(self, x, cores):
+        prediction = cores[0].new_ones((len(x), 1, 1))
+        for axis, core in enumerate(cores):
+            prediction = prediction @ core[x[:, axis]]
+        return prediction.reshape(-1)
+
+    def _cores(self):
+        return [torch.einsum('nk,kij->nij', self.bases[axis], coefficients)
+                if axis in self.bases else coefficients for axis, coefficients in enumerate(self.model.means)]
+
+    def fit(self, x, y):
+        if not self.fitted:
+            self.initialize_additive(x, y)
+            for axis, basis in self.bases.items():
+                core = self.model.means[axis].detach()
+                coefficients = torch.linalg.lstsq(basis, core.flatten(1), driver='gelsd').solution
+                self.model.means[axis] = torch.nn.Parameter(coefficients.reshape(-1, *core.shape[1:]))
+            self.optimizer = torch.optim.Adam(self.model.means, lr=self.config.lr)
+        x = torch.as_tensor(x, dtype=torch.long)
+        y = torch.as_tensor(y, dtype=torch.float64)
+        steps = self.config.update_steps if self.fitted else self.config.steps
+        for _ in range(steps):
+            self.optimizer.zero_grad(set_to_none=True)
+            cores = self._cores()
+            loss = (self._mean(x, cores) - y).square().mean()
+            for axis in self.ordered_axes:
+                if len(cores[axis]) > 1:
+                    loss = loss + self.config.smoothness * cores[axis].diff(dim=0).square().mean()
+            loss.backward()
+            self.optimizer.step()
+        self.fitted = True
+
+    @torch.no_grad()
+    def predict(self, x):
+        mean = self._mean(torch.as_tensor(x, dtype=torch.long), self._cores()).numpy()
+        return mean, np.zeros_like(mean)
+
+    def cross_covariance(self, x, z):
+        return np.zeros((len(x), len(z)))
+
+
 def additive_design(x, shape):
     from scipy.sparse import coo_matrix
     cols = (x + np.cumsum((0, *shape[:-1]))).ravel()
@@ -257,10 +320,20 @@ class CoordinateTT:
 
     def fit(self, x, y):
         if self.stream:
+            self.fit_batch(x[self.seen:], y[self.seen:])
+        else:
+            self._fit(x, y)
+
+    def fit_batch(self, x, y):
+        if not self.stream:
+            raise ValueError('incremental fitting requires a streaming TT')
+        self._fit(x, y)
+
+    def _fit(self, x, y):
+        if self.stream:
             prior_means = self.means if self.seen or self.paper_prior else self.prior_means
             prior_vars = self.variances
             prior_shape, prior_rate = self.shape_parameter, self.rate
-            x, y = x[self.seen:], y[self.seen:]
             if not len(x):
                 return
         else:
@@ -271,7 +344,7 @@ class CoordinateTT:
         # Streaming priors refer to immutable snapshots across all sweeps.
         self.means = [p.copy() for p in self.means]
         self.variances = [p.copy() for p in self.variances]
-        # Each active call supplies the complete history, ordered by observation.
+        prior_state = self._core_prior()
         self.seen = self.seen + len(x) if self.stream else len(x)
         for _ in range(steps):
             right = [(np.ones((len(x), 1)), np.ones((len(x), 1, 1)))]
@@ -294,11 +367,8 @@ class CoordinateTT:
                 np.add.at(sums, index, features * y[:, None])
                 means = self.means[axis].reshape(prior.shape)
                 vars_ = self.variances[axis].reshape(prior.shape)
-                vars_[:] = 1 / (prior_precision + precision * np.diagonal(grams, axis1=1, axis2=2))
-                for column in range(size):
-                    cross = (grams[:, column] * means).sum(1) - grams[:, column, column] * means[:, column]
-                    means[:, column] = vars_[:, column] * (
-                        prior_precision[:, column] * prior[:, column] + precision * (sums[:, column] - cross))
+                self._update_core(axis, prior_state, prior, prior_precision, means, vars_, grams, sums,
+                                  precision)
                 left = _extend(*left, self.means[axis][index], self.variances[axis][index])
             if self.gamma:
                 residual = y ** 2 - 2 * y * left[0][:, 0] + left[1][:, 0, 0]
@@ -311,6 +381,16 @@ class CoordinateTT:
                 p.copy_(torch.from_numpy(m))
                 s.copy_(torch.from_numpy(np.sqrt(v)))
 
+    def _core_prior(self):
+        return None
+
+    def _update_core(self, axis, prior_state, prior, prior_precision, means, vars_, grams, sums, precision):
+        vars_[:] = 1 / (prior_precision + precision * np.diagonal(grams, axis1=1, axis2=2))
+        for column in range(means.shape[1]):
+            cross = (grams[:, column] * means).sum(1) - grams[:, column, column] * means[:, column]
+            means[:, column] = vars_[:, column] * (
+                prior_precision[:, column] * prior[:, column] + precision * (sums[:, column] - cross))
+
     @torch.no_grad()
     def predict(self, x):
         mean, var = self.model(torch.as_tensor(x, dtype=torch.long))
@@ -320,6 +400,84 @@ class CoordinateTT:
     def cross_covariance(self, x, z):
         return self.model.cross_covariance(torch.as_tensor(x, dtype=torch.long),
                                            torch.as_tensor(z, dtype=torch.long)).numpy()
+
+
+def _tridiagonal_marginals(diagonal, off_diagonal, natural):
+    """Solve Q m = h and extract diag(Q^-1) without a dense inverse."""
+    from scipy.linalg.lapack import dpttrf, dpttrs
+
+    pivots, sub, info = dpttrf(diagonal, off_diagonal)
+    if info != 0:
+        raise ValueError('fiber precision is not positive definite')
+    mean, info = dpttrs(pivots, sub, natural[:, None])
+    if info != 0:
+        raise ValueError('tridiagonal posterior solve failed')
+    variance = 1 / pivots
+    # Unroll v[i] = 1/pivot[i] + sub[i]^2 * v[i+1] by doubling the stride.
+    multiplier = np.r_[sub ** 2, 0.]
+    stride = 1
+    while stride < len(variance):
+        variance[:-stride] += multiplier[:-stride] * variance[stride:]
+        multiplier[:-stride] *= multiplier[stride:]
+        stride *= 2
+    return mean[:, 0], variance
+
+
+class StructuredStreamingTT(CoordinateTT):
+    """SPTT with independent fibers and a tridiagonal precision within each ordered fiber."""
+
+    def __init__(self, shape, ordered_axes, seed, config, strength):
+        if not np.isfinite(strength) or strength < 0:
+            raise ValueError('fiber precision strength must be finite and nonnegative')
+        super().__init__(shape, ordered_axes, seed, config, stream=True, gamma=True, paper_prior=True)
+        self.strength = strength
+        self.fiber_diagonals = {}
+        self.fiber_off_diagonals = {}
+        for axis in ordered_axes:
+            if shape[axis] < 2:
+                continue
+            means = self.means[axis]
+            means[:] = means.mean(axis=0)
+            self.prior_means[axis][:] = means
+            if strength == 0:
+                continue
+            diagonal = np.full((len(means), means[0].size), 1. + 2. * strength)
+            diagonal[[0, -1]] -= strength
+            off_diagonal = np.full(len(means) - 1, -strength)
+            _, marginal = _tridiagonal_marginals(diagonal[:, 0], off_diagonal, np.zeros(len(means)))
+            self.fiber_diagonals[axis] = diagonal
+            self.fiber_off_diagonals[axis] = off_diagonal
+            self.variances[axis][:] = marginal.reshape((-1, 1, 1))
+        with torch.no_grad():
+            for p, s, m, v in zip(self.model.means, self.model.scales, self.means, self.variances):
+                p.copy_(torch.from_numpy(m))
+                s.copy_(torch.from_numpy(np.sqrt(v)))
+
+    def _core_prior(self):
+        return self.fiber_diagonals.copy()
+
+    def _update_core(self, axis, prior_state, prior, prior_precision, means, vars_, grams, sums, precision):
+        if axis not in prior_state:
+            super()._update_core(axis, prior_state, prior, prior_precision, means, vars_, grams, sums,
+                                 precision)
+            return
+        diagonal = prior_state[axis]
+        off_diagonal = self.fiber_off_diagonals[axis]
+        natural = diagonal * prior
+        natural[1:] += off_diagonal[:, None] * prior[:-1]
+        natural[:-1] += off_diagonal[:, None] * prior[1:]
+        post_diagonal = diagonal + precision * np.diagonal(grams, axis1=1, axis2=2)
+        for column in range(means.shape[1]):
+            cross = (grams[:, column] * means).sum(1) - grams[:, column, column] * means[:, column]
+            rhs = natural[:, column] + precision * (sums[:, column] - cross)
+            means[:, column], vars_[:, column] = _tridiagonal_marginals(
+                post_diagonal[:, column], off_diagonal, rhs)
+        self.fiber_diagonals[axis] = post_diagonal
+
+    def cross_covariance(self, x, z):
+        if self.fiber_diagonals:
+            raise NotImplementedError('cross-point covariance requires the off-diagonal fiber marginals')
+        return super().cross_covariance(x, z)
 
 
 def coverage_score(candidates, observed, shape):

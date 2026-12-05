@@ -16,7 +16,7 @@ import torch
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from pttbo.completion_baselines import (AlternatingFactorization, GradientFactorization,
                                         StreamingBayesianCP, StreamingSparseTucker)
-from pttbo.tensor_completion import (CoordinateTT, FitConfig, GradientTT,
+from pttbo.tensor_completion import (BasisMeanTT, CoordinateTT, FitConfig, GradientTT, StructuredStreamingTT,
                                      acquisition_score, additive_design, main_effects)
 from pttbo.completion_calibration import calibration_metrics, gaussian_intervals, nearest_scale
 
@@ -90,21 +90,28 @@ def read_carphone(path, *, short):
     return values[::4, ::4] if short else values
 
 
-def split_indices(values, seed, n_init, n_test, limit, split):
+def split_indices(values, seed, n_init, n_test, limit, split, axis=-1, anchors=0):
     if min(n_init, n_test, limit) < 1:
         raise ValueError('initial, test, and pool sizes must be positive')
     rng = np.random.default_rng(seed)
     valid = np.flatnonzero(np.isfinite(values.ravel()))
     rng.shuffle(valid)
-    if split == 'block':
-        last_coordinate = valid % values.shape[-1]
-        width = max(1, values.shape[-1] // 5)
-        start = rng.integers(values.shape[-1] - width + 1)
-        mask = (last_coordinate >= start) & (last_coordinate < start + width)
-        test = valid[mask][:n_test]
-        available = valid[~mask][:limit]
-    else:
+    if split == 'random':
         test, available = valid[:n_test], valid[n_test:n_test + limit]
+    else:
+        if not -values.ndim <= axis < values.ndim:
+            raise ValueError('split axis is outside the tensor')
+        if anchors < 0 or anchors >= n_init or (anchors and split != 'series'):
+            raise ValueError('invalid number of anchors for the split')
+        axis %= values.ndim
+        size = values.shape[axis]
+        coordinate = (valid // np.prod(values.shape[axis + 1:], dtype=np.int64)) % size
+        width = max(1, size // 5) if split == 'block' else 1
+        start = rng.integers(size - width + 1)
+        mask = (coordinate >= start) & (coordinate < start + width)
+        held = valid[mask]
+        test = held[anchors:anchors + n_test]
+        available = np.concatenate((held[:anchors], valid[~mask][:limit - anchors]))
     if len(available) < n_init or not len(test):
         raise ValueError('not enough eligible entries in the split')
     return available[:n_init], available[n_init:], test
@@ -275,10 +282,17 @@ def build_model(name, shape, ordered, seed, base):
         return StreamingBayesianCP(shape, seed, base)
     if name == 'bass':
         return StreamingSparseTucker(shape, seed, base)
-    if name.startswith('sptt') or name == 'coordinate':
-        gamma = name.startswith('sptt')
+    if name.startswith('sptt+fiber'):
+        strength = float(name.removeprefix('sptt+fiber'))
+        return StructuredStreamingTT(shape, ordered, seed, base, strength)
+    if name in ('sptt', 'coordinate'):
+        gamma = name == 'sptt'
         return CoordinateTT(shape, ordered, seed, base, stream=name != 'coordinate', gamma=gamma,
                             paper_prior=gamma)
+    if name.startswith('basis-'):
+        _, kind, count, rank = name.split('-')
+        config = replace(base, initialization='additive', smoothness=1., rank=int(rank))
+        return BasisMeanTT(shape, ordered, seed, config, kind, int(count))
     config = base
     for token in name.split('+')[1:]:
         if token.startswith('r'):
@@ -346,6 +360,30 @@ def objective_metrics(fitted, x, y):
                                                   + fitted.config.kl_weight * kl))
 
 
+def working_set_bytes():
+    if sys.platform != 'win32':
+        import resource
+        peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+        return None, peak * (1 if sys.platform == 'darwin' else 1024)
+
+    import ctypes as ct
+    from ctypes import wintypes
+
+    class ProcessMemory(ct.Structure):
+        _fields_ = [('size', wintypes.DWORD), ('faults', wintypes.DWORD), *(
+            (name, ct.c_size_t) for name in ('peak', 'current', 'peak_paged_pool', 'paged_pool',
+                                            'peak_nonpaged_pool', 'nonpaged_pool', 'pagefile',
+                                            'peak_pagefile'))]
+
+    counters = ProcessMemory()
+    counters.size = ct.sizeof(counters)
+    api = ct.windll.psapi.GetProcessMemoryInfo
+    api.argtypes = [wintypes.HANDLE, ct.POINTER(ProcessMemory), wintypes.DWORD]
+    if not api(wintypes.HANDLE(-1), ct.byref(counters), counters.size):
+        raise OSError('could not read process working set')
+    return counters.current, counters.peak
+
+
 def run_one(args, seed, method, policy):
     torch.set_num_threads(1)
     observed, truth, ordered = load_tensor(args.dataset, args.source, args.truth_seed)
@@ -359,13 +397,19 @@ def run_one(args, seed, method, policy):
     if not 0 <= calibration_count <= reserve or (requested_count and not use_calibration):
         raise ValueError('calibration count must be between zero and the reserve, and requires --calibrate')
     active, pool, holdout = split_indices(observed, seed, args.start, args.test_size + reserve,
-                                         args.pool_size, args.split)
+                                         args.pool_size, args.split, getattr(args, 'split_axis', -1),
+                                         getattr(args, 'series_anchors', 0))
     test, calibration = holdout[:args.test_size], holdout[args.test_size:]
     if len(calibration) != reserve:
         raise ValueError('not enough entries for the calibration reserve')
     n_init = len(active)
     if args.budget < n_init or args.budget > n_init + len(pool):
         raise ValueError('invalid budget for the available pool')
+    history_limit = getattr(args, 'history_limit', 0)
+    track_memory = getattr(args, 'fresh_process_memory', False)
+    if history_limit < 0 or ((history_limit or track_memory) and (
+            policy != 'random' or reserve or getattr(args, 'fit_from_scratch', False))):
+        raise ValueError('history and memory controls require fixed arrivals and no restart or calibration')
     y = observed.ravel()
     location = 0. if args.raw_target else float(y[active].mean())
     scale = 1. if args.raw_target else max(1e-8, float(y[active].std()))
@@ -392,6 +436,11 @@ def run_one(args, seed, method, policy):
             labels = np.hstack((labels // factors, labels % factors))
         return labels[:, order].copy()
     model = build_model(method, model_shape, ordered, seed, config)
+    incremental_fit = ((history_limit or track_memory) and
+                       (getattr(model, 'stream', False) or method in ('post', 'bass')))
+    fit = model.fit_batch if incremental_fit else model.fit
+    if track_memory:
+        memory_at_start, _ = working_set_bytes()
     replay = None
     replay_request = getattr(args, 'replay', None)
     if replay_request:
@@ -424,20 +473,33 @@ def run_one(args, seed, method, policy):
     scores = {}
     pool = pool.copy()
     batch = args.batch_size
+    last_n = max_fit_entries = 0
     while True:
-        x = decode(history[:n])
-        y_train = (y[history[:n]].astype(float) - location) / scale
+        first = last_n if incremental_fit else max(0, n - history_limit) if history_limit else 0
+        supplied = history[first:n]
+        x = decode(supplied)
+        y_train = (y[supplied].astype(float) - location) / scale
         if getattr(args, 'fit_from_scratch', False) and n != n_init:
             model = build_model(method, model_shape, ordered, seed, config)
+            fit = model.fit
+        max_fit_entries = max(max_fit_entries, len(supplied))
         start = perf_counter()
-        model.fit(x, y_train)
+        fit(x, y_train)
         times['fit'] += perf_counter() - start
+        last_n = n
         if n in checkpoints:
             start = perf_counter()
             mu, var = model.predict(test_x)
             times['predict'] += perf_counter() - start
             scores[str(n)] = dict(**metrics(mu, var, test_truth, test_observed, location, scale,
                                            getattr(model, 'noise_variance', np.nan)), times=dict(times))
+            if getattr(args, 'report_prediction_hash', False):
+                scores[str(n)]['mean_sha256'] = hashlib.sha256(np.ascontiguousarray(mu).tobytes()).hexdigest()
+            if track_memory:
+                rss, peak = working_set_bytes()
+                scores[str(n)]['resources'] = dict(
+                    initial_rss_bytes=memory_at_start, rss_bytes=rss,
+                    peak_rss_bytes=peak, max_fit_entries=max_fit_entries)
             if getattr(args, 'report_objective', False):
                 scores[str(n)]['training_objective'] = objective_metrics(model, x, y_train)
             if reserve and not use_calibration:
@@ -508,7 +570,12 @@ def main():
                             references=48, workers=4, steps=80, update_steps=6, rank=3,
                             batch_size=1, truth_seed=3271, calibration_reserve=0, calibration_count=0).items():
         parser.add_argument('--' + name.replace('_', '-'), type=int, default=value)
-    parser.add_argument('--split', choices=['random', 'block'], default='random')
+    parser.add_argument('--split', choices=['random', 'block', 'series'], default='random')
+    parser.add_argument('--split-axis', type=int, default=-1)
+    parser.add_argument('--series-anchors', type=int, default=0)
+    parser.add_argument('--report-prediction-hash', action='store_true')
+    parser.add_argument('--history-limit', type=int, default=0)
+    parser.add_argument('--fresh-process-memory', action='store_true')
     parser.add_argument('--raw-target', action='store_true')
     parser.add_argument('--fit-from-scratch', action='store_true')
     parser.add_argument('--report-objective', action='store_true')
@@ -533,7 +600,8 @@ def main():
     manifest_path.write_text(json.dumps(manifest, indent=2) + '\n')
     pending = {}
     failures = 0
-    with ProcessPoolExecutor(max_workers=args.workers) as executor:
+    with ProcessPoolExecutor(max_workers=args.workers,
+                             max_tasks_per_child=1 if args.fresh_process_memory else None) as executor:
         for seed in args.seeds:
             for method, policy in pairs:
                 key = f'{seed}_{method}_{policy}'

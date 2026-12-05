@@ -176,7 +176,9 @@ class StreamingBayesianCP:
         return mean, second
 
     def fit(self, x, y):
-        x, y = x[self.seen:], y[self.seen:]
+        self.fit_batch(x[self.seen:], y[self.seen:])
+
+    def fit_batch(self, x, y):
         if not len(x):
             return
         sweeps = min(50, self.config.steps) if self.seen == 0 else min(12, self.config.update_steps)
@@ -229,8 +231,7 @@ class StreamingSparseTucker(StreamingBayesianCP):
             second = np.einsum('bij,bkl->bikjl', second, s).reshape(len(x), mean.shape[1], mean.shape[1])
         return mean, second
 
-    def fit(self, x, y):
-        x, y = x[self.seen:], y[self.seen:]
+    def fit_batch(self, x, y):
         if not len(x):
             return
         self.seen += len(x)
