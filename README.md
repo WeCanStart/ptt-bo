@@ -6,10 +6,11 @@
 | **Тип работы** | Научная студия (НИР) |
 | **Автор** | Артём Хапилов |
 | **Научный руководитель** | Глеб Рыжаков |
-| **Статья (черновик)** | [`paper/main.pdf`](paper/main.pdf) |
+| **Текущая статья о дополнении тензоров** | [`paper/main.pdf`](paper/main.pdf) |
+| **Предыдущая статья о байесовской оптимизации** | [`paper/legacy_bo.pdf`](paper/legacy_bo.pdf) |
 | **Доклад (3 слайда)** | [`slides/three_slides.pdf`](slides/three_slides.pdf), [`slides/three_slides.pptx`](slides/three_slides.pptx); исторические версии — в [`slides/`](slides/) |
 
-## Аннотация
+## Историческая серия по байесовской оптимизации
 
 Байесовская оптимизация (BO) ищет минимум дорогой функции-чёрного ящика за малое число вычислений, строя
 вероятностную суррогатную модель. Стандартный суррогат — гауссовский процесс (GP): $O(n^3)$ по числу
@@ -35,7 +36,7 @@ $\hat{\mathbf W}=\arg\min_{\mathbf W}\ \tfrac{\beta}{2}\sum_i \bigl(y_i-g(\mathb
 
 Сравнение методов: $\mathfrak a^{\ast}=\arg\min_{\mathfrak a} S_N(\mathfrak a)$, где $S_N$ — межквартильное среднее
 $\log_{10}(r_N / r_N^{\text{random}})$ по задачам и сидам. Полная постановка и таблица обозначений
-(с именами в коде) — в разделе 2 [статьи](paper/main.pdf).
+(с именами в коде) — в разделе 2 [предыдущей статьи о байесовской оптимизации](paper/legacy_bo.pdf).
 
 ## Базовый эксперимент: сравнение с другими методами (E9)
 
@@ -211,9 +212,9 @@ python run_all.py --workers 8 --only new3    # E14 + шум
 
 Все прогоны используют фиксированные сиды и один поток BLAS. Чтобы перерисовать рисунки без пересчёта,
 распакуйте `results/raw_runs.zip` в `results/` и выполните `python run_all.py --plots`.
-Статья и слайды собираются XeLaTeX: `cd paper && latexmk -xelatex main.tex`, `cd slides && latexmk -xelatex slide.tex`.
+Текущая статья собирается из каталога `paper` командой `tectonic main.tex` или `latexmk -xelatex main.tex`. Текст статьи находится в [`paper/tt_completion.tex`](paper/tt_completion.tex). Предыдущий текст собирается командой `latexmk -xelatex legacy_bo.tex`, слайды из каталога `slides` командой `latexmk -xelatex slide.tex`.
 
-## Литература
+## Литература по байесовской оптимизации
 
 33 источника, проверенных по arXiv/DOI, — в [`paper/references.bib`](paper/references.bib).
 Ключевые: Jones et al. 1998 (EGO), Snoek et al. 2012, Eriksson et al. 2019 (TuRBO), Balandat et al. 2020 (BoTorch),
