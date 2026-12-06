@@ -41,9 +41,10 @@ python experiments/run_tensor_completion.py --dataset swnir-spectra --source td_
   --steps 100 --update-steps 7 --batch-size 1 --rank 3 --workers 1 --pairs $arms
 ```
 
-Для перестроения рисунков из сохранённых журналов в том же окружении нужен Matplotlib. Для сборки статьи выполните `tectonic tt_completion.tex` из каталога `paper`.
+Для перестроения рисунков в том же окружении нужен Matplotlib. Схема на первой странице строится из кода, остальные рисунки из сохранённых журналов. Для сборки статьи выполните `tectonic tt_completion.tex` из каталога `paper`.
 
 ```powershell
+python experiments/plot_completion_overview.py --output paper/tt_completion_overview.pdf
 python experiments/plot_swnir_transfer.py results/swnir_transfer/runs.zip --output paper/tt_completion_curves.pdf
 python experiments/plot_completion_paper.py results --output paper
 ```
