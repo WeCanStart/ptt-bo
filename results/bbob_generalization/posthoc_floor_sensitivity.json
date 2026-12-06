@@ -1,0 +1,84 @@
+{
+  "kind": "post_hoc_exploratory",
+  "floor": 1e-12,
+  "f5_floor_hits_at_60": {
+    "bt_logei": {
+      "floor_hits": 8,
+      "runs": 8
+    },
+    "bt_turbo": {
+      "floor_hits": 0,
+      "runs": 8
+    },
+    "random": {
+      "floor_hits": 0,
+      "runs": 8
+    },
+    "tt_tr": {
+      "floor_hits": 0,
+      "runs": 8
+    },
+    "tt_tr_beta3": {
+      "floor_hits": 0,
+      "runs": 8
+    }
+  },
+  "diagnostics": [
+    {
+      "budget": 40,
+      "comparison": "tt_tr versus bt_turbo",
+      "median_group": -0.030609742501940963,
+      "mean_excluding_f5": -0.09438968826209432,
+      "f5_group": 0.16824471352697978
+    },
+    {
+      "budget": 40,
+      "comparison": "tt_tr versus bt_logei",
+      "median_group": -0.043270059905002586,
+      "mean_excluding_f5": -0.06768894807970391,
+      "f5_group": 13.82868787037292
+    },
+    {
+      "budget": 40,
+      "comparison": "tt_tr versus random",
+      "median_group": -0.33806793974818083,
+      "mean_excluding_f5": -0.32329333963542706,
+      "f5_group": -0.39916187933454494
+    },
+    {
+      "budget": 40,
+      "comparison": "tt_tr versus tt_tr_beta3",
+      "median_group": -0.002040118040156317,
+      "mean_excluding_f5": -0.007734955925855888,
+      "f5_group": 0.0
+    },
+    {
+      "budget": 60,
+      "comparison": "tt_tr versus bt_turbo",
+      "median_group": -0.07857416661215023,
+      "mean_excluding_f5": -0.13477544820368895,
+      "f5_group": 0.12075062644893
+    },
+    {
+      "budget": 60,
+      "comparison": "tt_tr versus bt_logei",
+      "median_group": -0.020973788959096858,
+      "mean_excluding_f5": -0.15714466476628955,
+      "f5_group": 13.63833936611621
+    },
+    {
+      "budget": 60,
+      "comparison": "tt_tr versus random",
+      "median_group": -0.539357323563977,
+      "mean_excluding_f5": -0.5635004490726437,
+      "f5_group": -0.5735997746725272
+    },
+    {
+      "budget": 60,
+      "comparison": "tt_tr versus tt_tr_beta3",
+      "median_group": 0.0,
+      "mean_excluding_f5": 0.025242068925923827,
+      "f5_group": -0.019810892028495664
+    }
+  ]
+}

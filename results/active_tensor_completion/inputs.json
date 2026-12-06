@@ -1,0 +1,34 @@
+{
+  "active_fia_td_flow.mat": {
+    "sha256": "74ad9793f66295ef83b39db9f973be3688cc42f4c105becf277b309b54f50da1",
+    "bytes": 632369
+  },
+  "active_amino.mat": {
+    "sha256": "ff86e63b7c4ca772fdb9d0206d9812139cbd55867c796ec0681fbd82d4532d10",
+    "bytes": 271911
+  },
+  "carphone_qcif.y4m": {
+    "sha256": "bd176aee36dd839dcec88671acc811c61f72ea45ee458afb82b35e8b92328aa9",
+    "bytes": 14524448
+  },
+  "active_alog_train1.txt": {
+    "sha256": "ae48dede8b51b571e4663472a55158de6c7c85cc7cbf87d5055dcc805b6c7efe",
+    "bytes": 296103
+  },
+  "active_alog_test1.txt": {
+    "sha256": "d3385da1b834e37bd88ce81bccbcda273246face0252f60d515ed5067850c38b",
+    "bytes": 89986
+  },
+  "active_alog_known.npy": {
+    "sha256": "787f92941aa380051236a55ca1ae9c25d25ca9fbecc9ef6579e0e9c448c94ed7",
+    "bytes": 16000128
+  },
+  "references/nasbench_data/nasbench101_chain.csv": {
+    "sha256": "55a6ec8a6cbf0a7c3bfae940d8c09f4e2d15a155149123002a75ec65b3076897",
+    "bytes": 14613
+  },
+  "active_pendulum_grid.csv": {
+    "sha256": "75bf7ac6163446426c77622cb28f295de63cca054df73ac9647bffd38e769a7a",
+    "bytes": 146529
+  }
+}

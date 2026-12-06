@@ -1,0 +1,55 @@
+{
+  "kind": "post_hoc_descriptive_sensitivity",
+  "n_pairs": 64,
+  "n_dual_faster": 64,
+  "min_pair_ratio": 0.787719855313468,
+  "max_pair_ratio": 0.9684885714977012,
+  "potentially_affected_by_git": [
+    23,
+    10,
+    3,
+    220
+  ],
+  "equal_function_ratio_all": 0.8838503591866862,
+  "equal_function_ratio_excluding_possible_overlap": 0.8854504261361246,
+  "stratified_hierarchical_bootstrap_95": [
+    0.8802680095885336,
+    0.8875645031944056
+  ],
+  "by_dimension_and_order": {
+    "10": {
+      "primal": {
+        "n": 18,
+        "median_ratio": 0.8155058131214786,
+        "geometric_ratio": 0.8144011481877609
+      },
+      "dual": {
+        "n": 14,
+        "median_ratio": 0.8174382909476945,
+        "geometric_ratio": 0.819349891952605
+      }
+    },
+    "20": {
+      "primal": {
+        "n": 15,
+        "median_ratio": 0.9564710511796333,
+        "geometric_ratio": 0.9553511786448662
+      },
+      "dual": {
+        "n": 17,
+        "median_ratio": 0.9567721727428231,
+        "geometric_ratio": 0.9578595898353843
+      }
+    }
+  },
+  "by_order": {
+    "primal": {
+      "n": 33,
+      "median_ratio": 0.8381883745966312
+    },
+    "dual": {
+      "n": 31,
+      "median_ratio": 0.9409430826948245
+    }
+  }
+}

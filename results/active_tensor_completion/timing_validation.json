@@ -1,0 +1,160 @@
+{
+  "manifest": {
+    "dataset": "flow",
+    "source": "../active_fia_td_flow.mat",
+    "methods": "mean,moments,vi,coordinate,sptt",
+    "policies": "random,variance",
+    "pairs": "vi+additive+post0.15+sm1+decouple:space-var,gp-mixed:integrated",
+    "replay": null,
+    "seeds": [
+      80,
+      81,
+      82,
+      83
+    ],
+    "checkpoints": [
+      64,
+      128,
+      224,
+      320
+    ],
+    "axis_order": null,
+    "quantize": null,
+    "start": 64,
+    "budget": 320,
+    "test_size": 1024,
+    "pool_size": 6000,
+    "candidates": 128,
+    "references": 48,
+    "workers": 1,
+    "steps": 100,
+    "update_steps": 7,
+    "rank": 3,
+    "batch_size": 1,
+    "truth_seed": 3271,
+    "split": "random",
+    "raw_target": false,
+    "fit_from_scratch": false,
+    "report_objective": false,
+    "code_sha256": {
+      "run_tensor_completion.py": "9a990562651ef2039a31c6143eae3e1bdf44e7cedd25b65a4e8bbc695e59f9e1",
+      "torch_discrete.py": "08550bf8f01833af0ae2e754eaf9d28e57bb5e15945224b9f62e7dbd882be397",
+      "tensor_completion.py": "0a16a8377364d749d8bb9a362882ad5a3118af1f902e2eb32de9f462ee856304",
+      "completion_baselines.py": "c8ac69d71b83585b876b90192e51a56df8519cfd655bbd68f1abfd78179ddc5f"
+    },
+    "data_sha256": "74ad9793f66295ef83b39db9f973be3688cc42f4c105becf277b309b54f50da1"
+  },
+  "runs": [
+    {
+      "seed": 80,
+      "tt": {
+        "relative": 0.18175337935988148,
+        "rmse": 0.02318915037985933,
+        "mean_sd": 0.0344915774924493,
+        "covered": 0.986328125,
+        "observation_gaussian_nll": -2.1713611374398636,
+        "times": {
+          "fit": 2.901521801017225,
+          "predict": 0.002606000052765012,
+          "select": 0.16274249739944935
+        }
+      },
+      "gp": {
+        "relative": 0.18865627681066358,
+        "rmse": 0.02406986207615182,
+        "mean_sd": 0.01767850511150535,
+        "covered": 0.8876953125,
+        "observation_gaussian_nll": -2.1707792736605103,
+        "times": {
+          "fit": 31.83884800062515,
+          "predict": 0.1363876999821514,
+          "select": 1.250203799456358
+        }
+      }
+    },
+    {
+      "seed": 81,
+      "tt": {
+        "relative": 0.2958613811575385,
+        "rmse": 0.037301040671060395,
+        "mean_sd": 0.04279689369690962,
+        "covered": 0.9599609375,
+        "observation_gaussian_nll": -1.8415189259023739,
+        "times": {
+          "fit": 2.7296525998972356,
+          "predict": 0.0023570999037474394,
+          "select": 0.15387489995919168
+        }
+      },
+      "gp": {
+        "relative": 0.19720761793210895,
+        "rmse": 0.024863161756186185,
+        "mean_sd": 0.016896706645218217,
+        "covered": 0.8740234375,
+        "observation_gaussian_nll": -2.053359214142616,
+        "times": {
+          "fit": 33.21475449856371,
+          "predict": 0.13956749974749982,
+          "select": 1.159338700817898
+        }
+      }
+    },
+    {
+      "seed": 82,
+      "tt": {
+        "relative": 0.17654697284111018,
+        "rmse": 0.02202596292103478,
+        "mean_sd": 0.04478618377576486,
+        "covered": 0.9951171875,
+        "observation_gaussian_nll": -1.962485902215695,
+        "times": {
+          "fit": 2.840159599436447,
+          "predict": 0.002503699855878949,
+          "select": 0.16422730148769915
+        }
+      },
+      "gp": {
+        "relative": 0.18985601557586437,
+        "rmse": 0.02368639627241254,
+        "mean_sd": 0.020444044279724783,
+        "covered": 0.931640625,
+        "observation_gaussian_nll": -2.2837678786188755,
+        "times": {
+          "fit": 34.49299639975652,
+          "predict": 0.13923169998452067,
+          "select": 1.116964298300445
+        }
+      }
+    },
+    {
+      "seed": 83,
+      "tt": {
+        "relative": 0.16812749791765466,
+        "rmse": 0.021556787584642943,
+        "mean_sd": 0.03862592194775298,
+        "covered": 0.9873046875,
+        "observation_gaussian_nll": -2.1026679498069782,
+        "times": {
+          "fit": 2.715918001253158,
+          "predict": 0.002699200063943863,
+          "select": 0.15232350188307464
+        }
+      },
+      "gp": {
+        "relative": 0.18186590876839254,
+        "rmse": 0.02331828411631059,
+        "mean_sd": 0.02008933226055227,
+        "covered": 0.9150390625,
+        "observation_gaussian_nll": -2.4294399342326747,
+        "times": {
+          "fit": 32.633196299895644,
+          "predict": 0.1400164000224322,
+          "select": 1.1326012031640857
+        }
+      }
+    }
+  ],
+  "median_tt_seconds": 2.9463876002701,
+  "median_gp_seconds": 34.20973730110563,
+  "gp_over_tt": 11.610738959792519
+}

@@ -1,0 +1,50 @@
+[
+  {
+    "fid": 6,
+    "dimension": 10,
+    "instance": 1,
+    "seed": 120,
+    "first_different_index": null,
+    "max_abs_x_difference": 0.0,
+    "max_abs_y_difference": 0.0,
+    "primal_best": 160.066019659382,
+    "dual_best": 160.066019659382,
+    "wall": 26.10187010001391
+  },
+  {
+    "fid": 17,
+    "dimension": 20,
+    "instance": 1,
+    "seed": 120,
+    "first_different_index": null,
+    "max_abs_x_difference": 0.0,
+    "max_abs_y_difference": 0.0,
+    "primal_best": -5.471837234004985,
+    "dual_best": -5.471837234004985,
+    "wall": 35.76834039995447
+  },
+  {
+    "fid": 21,
+    "dimension": 10,
+    "instance": 1,
+    "seed": 120,
+    "first_different_index": null,
+    "max_abs_x_difference": 0.0,
+    "max_abs_y_difference": 0.0,
+    "primal_best": 83.22577807245042,
+    "dual_best": 83.22577807245042,
+    "wall": 24.75111970002763
+  },
+  {
+    "fid": 23,
+    "dimension": 20,
+    "instance": 1,
+    "seed": 120,
+    "first_different_index": null,
+    "max_abs_x_difference": 0.0,
+    "max_abs_y_difference": 0.0,
+    "primal_best": 10.291413970789367,
+    "dual_best": 10.291413970789367,
+    "wall": 34.92427499988116
+  }
+]

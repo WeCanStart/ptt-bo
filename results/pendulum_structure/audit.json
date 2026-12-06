@@ -1,0 +1,22 @@
+{
+  "symmetry": {
+    "objective_values": 4800,
+    "held_out_values": 120,
+    "split_count": 30
+  },
+  "decisions": {
+    "objective_values": 2560,
+    "held_out_values": 0,
+    "split_count": 20
+  },
+  "beta_pendulum": {
+    "objective_values": 1600,
+    "held_out_values": 40,
+    "split_count": 20
+  },
+  "beta_levy": {
+    "objective_values": 640,
+    "held_out_values": 0,
+    "split_count": 8
+  }
+}

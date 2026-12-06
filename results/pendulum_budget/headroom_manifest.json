@@ -1,0 +1,31 @@
+{
+  "stage": "headroom",
+  "splits": [
+    6800,
+    6801,
+    6802,
+    6803,
+    6804,
+    6805,
+    6806,
+    6807,
+    6808,
+    6809,
+    6810,
+    6811
+  ],
+  "versions": {
+    "gymnasium": "1.2.3",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "hashes": {
+    "experiments/run_pendulum_decisions.py": "b167af8ac905943027c29d839afa01f7799ae2b10db8b2bba5d10517caf7cb54",
+    "experiments/run_pendulum_structure.py": "c425a4733495694281cd74aa36ecda74a6fe9aa952aefc0d26ea726262e41a5f",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "torch": "2.15.0+cpu",
+  "numpy": "2.5.4",
+  "shape": [
+    6,
+    6,
+    6,
+    6
+  ],
+  "cases": {
+    "unseen_combinations": [
+      false,
+      160,
+      800
+    ],
+    "unseen_slice": [
+      true,
+      160,
+      800
+    ],
+    "dense_unseen_combinations": [
+      false,
+      600,
+      1000
+    ]
+  },
+  "seeds": [
+    9100,
+    9101,
+    9102,
+    9103,
+    9104
+  ],
+  "methods": [
+    "mean_only",
+    "moments"
+  ],
+  "hashes": {
+    "pttbo/torch_discrete.py": "4b376dbd0d5006ef98be68262ce0c7bacca44218f2b9f4a8e8e27fa7727dee05",
+    "experiments/run_discrete_tt_moments.py": "289da12649b119ce219d1bf7636d8c409529c2e79a27106f8be039440af6d9a2"
+  }
+}

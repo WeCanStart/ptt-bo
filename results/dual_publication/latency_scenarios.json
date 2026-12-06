@@ -1,0 +1,32 @@
+{
+  "kind": "post_hoc_latency_scenario",
+  "n_exact_pairs": 64,
+  "note": "Extra latency is added to every one of 40 evaluations in both measured wall times; no sleeping or extra evaluation was performed.",
+  "scenarios": [
+    {
+      "added_seconds_per_evaluation": 0.0,
+      "evaluations": 40,
+      "median_fractional_saving": 0.10917328084424663
+    },
+    {
+      "added_seconds_per_evaluation": 0.01,
+      "evaluations": 40,
+      "median_fractional_saving": 0.107049116280315
+    },
+    {
+      "added_seconds_per_evaluation": 0.1,
+      "evaluations": 40,
+      "median_fractional_saving": 0.09104697385623095
+    },
+    {
+      "added_seconds_per_evaluation": 1.0,
+      "evaluations": 40,
+      "median_fractional_saving": 0.03647109100321708
+    },
+    {
+      "added_seconds_per_evaluation": 10.0,
+      "evaluations": 40,
+      "median_fractional_saving": 0.0052287543129655575
+    }
+  ]
+}

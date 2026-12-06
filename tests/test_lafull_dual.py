@@ -1,5 +1,6 @@
 import unittest
 from unittest.mock import patch
+from types import SimpleNamespace
 
 import numpy as np
 from scipy.linalg import cho_solve
@@ -9,6 +10,17 @@ from pttbo.tt import FourierBasis
 
 
 class LaFullDualTest(unittest.TestCase):
+    def test_dual_variance_avoids_catastrophic_cancellation(self):
+        model = PTTRegressor([FourierBasis(nf=1)], method='lafull', beta=1.,
+                             lafull_solver='dual')
+        model.ptt = SimpleNamespace(means=None, mean=lambda Phis: np.zeros(3))
+        model._jacobians = lambda cores, phis: ([np.eye(3)], None)
+        model._dual_sqrt_d = np.ones(3)
+        model._dual_A = np.eye(3) * 1e8
+        model._dual_L = np.linalg.cholesky(np.eye(3) + model._dual_A @ model._dual_A.T)
+        _, sd = model.predict_std(np.zeros((3, 1)))
+        np.testing.assert_allclose(sd, np.full(3, 1e-8), rtol=1e-12, atol=0.)
+
     def test_dual_and_primal_predictions_with_duplicate_observations(self):
         rng = np.random.default_rng(42)
         x = rng.random((19, 3))

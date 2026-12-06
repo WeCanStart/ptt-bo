@@ -1,0 +1,88 @@
+{
+  "kind": "bbob_generalization_exploratory",
+  "ids": [
+    2,
+    3,
+    5,
+    6,
+    7,
+    10,
+    12,
+    14,
+    15,
+    17,
+    21,
+    23
+  ],
+  "dimensions": [
+    10,
+    20
+  ],
+  "instances": [
+    1,
+    2
+  ],
+  "optimizer_seeds": [
+    120,
+    121
+  ],
+  "n_init": 20,
+  "budget": 60,
+  "methods": [
+    "random",
+    "tt_tr",
+    "tt_tr_beta3",
+    "bt_turbo",
+    "bt_logei"
+  ],
+  "package_versions": {
+    "ioh": "0.4.2",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "torch": "2.15.0",
+    "botorch": "0.18.1"
+  },
+  "source_sha256": {
+    "experiments/run_bbob_study.py": "e1378d263e17d6961676f11ad8b880c9fd5ef60add4557f6547a1d502e38c731",
+    "pttbo/bbob.py": "ea3b3cd4c0ddf26c307423e02553e7917cf030dde3b105c4369c7236184da643",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/bo_botorch.py": "a61f4c9a92ae2d6898d1d0502fcf509be966499a05b581be6ee4e3675222c632",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3"
+  },
+  "groups": [
+    [
+      2,
+      10
+    ],
+    [
+      3,
+      15
+    ],
+    [
+      5
+    ],
+    [
+      6
+    ],
+    [
+      7
+    ],
+    [
+      12
+    ],
+    [
+      14
+    ],
+    [
+      17
+    ],
+    [
+      21
+    ],
+    [
+      23
+    ]
+  ]
+}

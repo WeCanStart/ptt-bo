@@ -1,0 +1,71 @@
+{
+  "study": "decisions",
+  "splits": [
+    6100,
+    6101,
+    6102,
+    6103,
+    6104,
+    6105,
+    6106,
+    6107,
+    6108,
+    6109,
+    6110,
+    6111,
+    6112,
+    6113,
+    6114,
+    6115,
+    6116,
+    6117,
+    6118,
+    6119
+  ],
+  "methods": [
+    "tt",
+    "tt_permuted",
+    "tt_zero",
+    "gp"
+  ],
+  "workers": 8,
+  "n_init": 8,
+  "budget": 40,
+  "n_candidates": 2000,
+  "versions": {
+    "gymnasium": "1.2.3",
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "hashes": {
+    "experiments/run_pendulum_structure.py": "c425a4733495694281cd74aa36ecda74a6fe9aa952aefc0d26ea726262e41a5f",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3",
+    "pttbo/functions.py": "ebe89179ef149a998ab1024db47f7b09b24a3905ac1b1a558b0bdf72efdd7ec6"
+  },
+  "upstream_hashes": {
+    "6100": "172a5b5dd7caa29e455aae20ee97bee32c1ea970e1e4892f43ae2a39f2a47609",
+    "6101": "8dbea7a822876f600d6b6c9e4559d89101c0657fa99c72519fd4d7a10c1054a5",
+    "6102": "ad5e7370ae8547facadb28e1dabdaa63a50c877cbcd36d390132835869f64161",
+    "6103": "ec5bdfd3e5a06b0190f502bc299e424e2e721d0c055bc3cfa40dcbedbc4cc05c",
+    "6104": "7164e5a447d27cb63449889e93e3327e5d3fe1a85e086ed09c7b67ecaa70c63e",
+    "6105": "3f016409ba0ac965f1fb393c45d0af92166760c1a396399a57e2f82a0134c89c",
+    "6106": "a926aaa9fda3ae144cd19d05ed64673ed947b2172d2a23d6fa7158dfb34accd3",
+    "6107": "1cdb8d88b3d54b6604b243632d12cf19601b112e84d40cfa73864d532af18eb1",
+    "6108": "40268e66accc6d03bfa70fd74380de07debd1d0e6f0da3c074f35311db6947f3",
+    "6109": "613bc7a1de1c642eb687ed0f247ec7acee01cd01b1e6efb87d83be1af047a2ee",
+    "6110": "15d1d9cba555224b17a84c45689b12e9a5a595186609b76f2d8c0e42fc4586df",
+    "6111": "e623bbc679a65e321916402cd10b8274e6fdb68c0e2ebe8e5b1976faf4d83236",
+    "6112": "ba4ffab32266a612cda92ad454f9d926c25264ae09f68cc96d7552f813e523e2",
+    "6113": "1cacfdeb849bb8dccfae08ff1a191ba824b0c657ebddba070fa76c7edfeba7f3",
+    "6114": "45a6cc0f08040a2d4dad4f24adb8c14ab2f46cb15c62e9d65f4eed6c524f50a1",
+    "6115": "76c19126f6e0653d50e467143b8b713a76cfb39ce80c7a5235d2fd67269662c1",
+    "6116": "3b464018d79d1010eb7d244d4984d50fa4e3fbcc2990ac742168c1fdb53ee224",
+    "6117": "42755927e312f2131dba8a6824dc4cb39a26b12a028726a7e9818434c538bef5",
+    "6118": "9b1c6de472045c06b0dc6454e2dcbb05acc2a77235448f3833c9b0fc8bdb9f6f",
+    "6119": "87b8b2a2ac08060c3e029076a36342aafe187767ff7f281e07126a6a64d0de79"
+  }
+}

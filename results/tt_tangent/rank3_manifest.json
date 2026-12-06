@@ -1,0 +1,38 @@
+{
+  "splits": [
+    6600,
+    6601,
+    6602,
+    6603,
+    6604,
+    6605,
+    6606,
+    6607,
+    6608,
+    6609,
+    6610,
+    6611,
+    6612,
+    6613,
+    6614,
+    6615,
+    6616,
+    6617,
+    6618,
+    6619,
+    6620,
+    6621,
+    6622,
+    6623
+  ],
+  "n_init": 8,
+  "budget": 40,
+  "workers": 8,
+  "hashes": {
+    "experiments/run_pendulum_rank3.py": "e7891f4250c2251a8498a045f9b4229995228f87e857afaf77c2cf58036f0dd8",
+    "experiments/run_pendulum_structure.py": "c425a4733495694281cd74aa36ecda74a6fe9aa952aefc0d26ea726262e41a5f",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537"
+  }
+}

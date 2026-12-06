@@ -1,0 +1,44 @@
+{
+  "splits": [
+    7200,
+    7201,
+    7202,
+    7203,
+    7204,
+    7205,
+    7206,
+    7207,
+    7208,
+    7209,
+    7210,
+    7211,
+    7212,
+    7213,
+    7214,
+    7215
+  ],
+  "methods": [
+    "tt_ordered",
+    "tt_blocked",
+    "gp_ard",
+    "gp_additive",
+    "sobol"
+  ],
+  "budget": 40,
+  "n_init": 8,
+  "versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "hashes": {
+    "experiments/run_residual_control.py": "7e7b3c60961100db0ab83b029f8e3a4ad1d3efd80c5f1ca9f3885c2d30d82831",
+    "experiments/run_coupling_study.py": "01b7d43ebd3e55fc9fbc7e400fa542a27d203b1e04a1cbc8b43e401556b42288",
+    "experiments/run_pendulum_decisions.py": "b167af8ac905943027c29d839afa01f7799ae2b10db8b2bba5d10517caf7cb54",
+    "experiments/run_pendulum_structure.py": "c425a4733495694281cd74aa36ecda74a6fe9aa952aefc0d26ea726262e41a5f",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3"
+  }
+}

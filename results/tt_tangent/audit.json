@@ -1,0 +1,17 @@
+{
+  "replay": {
+    "recomputed": 0,
+    "heldout": 0,
+    "splits": 30
+  },
+  "pendulum": {
+    "recomputed": 2880,
+    "heldout": 72,
+    "splits": 24
+  },
+  "levy": {
+    "recomputed": 960,
+    "heldout": 0,
+    "splits": 12
+  }
+}

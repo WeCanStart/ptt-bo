@@ -1,0 +1,65 @@
+{
+  "splits": [
+    7100,
+    7101,
+    7102,
+    7103,
+    7104,
+    7105,
+    7106,
+    7107,
+    7108,
+    7109,
+    7110,
+    7111,
+    7112,
+    7113,
+    7114,
+    7115
+  ],
+  "conditions": {
+    "additive": [
+      "none",
+      0.0
+    ],
+    "pairs_weak": [
+      "pairs",
+      0.25
+    ],
+    "pairs_strong": [
+      "pairs",
+      2.0
+    ],
+    "chain_weak": [
+      "chain",
+      0.25
+    ],
+    "chain_strong": [
+      "chain",
+      2.0
+    ]
+  },
+  "methods": [
+    "tt_ordered",
+    "tt_blocked",
+    "gp_ard",
+    "gp_additive",
+    "sobol"
+  ],
+  "n_init": 8,
+  "budget": 40,
+  "n_candidates": 512,
+  "versions": {
+    "numpy": "2.5.4",
+    "scipy": "1.18.1",
+    "scikit-learn": "1.9.1"
+  },
+  "hashes": {
+    "experiments/run_coupling_study.py": "01b7d43ebd3e55fc9fbc7e400fa542a27d203b1e04a1cbc8b43e401556b42288",
+    "experiments/run_pendulum_structure.py": "c425a4733495694281cd74aa36ecda74a6fe9aa952aefc0d26ea726262e41a5f",
+    "pttbo/bo.py": "9116dba9ef7174856662a743898f782c6b1aed5be8e21b71ab42562f38013113",
+    "pttbo/infer.py": "b4981c0a748507db41835b884ed10919ff8d1de8b25eab43a64cde1d77aeb460",
+    "pttbo/tt.py": "0314e71bb9620b48da970dd01d06c906d235c13a13685c1638845a81a06e1537",
+    "pttbo/gp.py": "74569d9a459f5a74842427be29b08e077f251bb8ddfe41172dfe00db328009c3"
+  }
+}
