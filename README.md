@@ -8,7 +8,7 @@
 | **Научный руководитель** | Глеб Рыжаков |
 | **Текущая статья о дополнении тензоров** | [`paper/main.pdf`](paper/main.pdf) |
 | **Предыдущая статья о байесовской оптимизации** | [`paper/legacy_bo.pdf`](paper/legacy_bo.pdf) |
-| **Доклад (3 слайда)** | [`slides/three_slides.pdf`](slides/three_slides.pdf), [`slides/three_slides.pptx`](slides/three_slides.pptx); исторические версии — в [`slides/`](slides/) |
+| **Доклад о дополнении тензоров (3 слайда)** | [`slides/three_slides.pdf`](slides/three_slides.pdf), [`slides/three_slides.pptx`](slides/three_slides.pptx) |
 
 ## Историческая серия по байесовской оптимизации
 
