@@ -11,12 +11,14 @@ import numpy as np
 
 from summarize_basis_penalty import ARMS, BO_METHODS, BO_TT
 from summarize_completion_followup import BASIS10, GP, LINKED, TT
+from summarize_sptt_bo import COMPARABLE_SETTINGS, SPTT
 
 
 GREEN, BLUE, OCHRE = '#007d69', '#2f61aa', '#985d18'
 RECON_LABELS = ('Сглаженный TT', 'SPTT со связями', 'Базисный TT', 'GP')
 BASIS_LABELS = ('Свободные срезы', 'Линейный базис', 'Косинусы', 'Кубические сплайны', 'Лагранж')
-BO_LABELS = ('Дискретный TT с EI', 'TuRBO', 'LogEI', 'Hamming-GP с TS', 'PROTES', 'Случайный выбор')
+BO_LABELS = ('Дискретный TT с EI', 'TuRBO', 'LogEI', 'Hamming-GP с TS', 'PROTES',
+             'Случайный выбор', 'SPTT с EI')
 
 
 def archived_runs(archive, directory):
@@ -99,27 +101,35 @@ def basis_penalty(archive, path):
     save(fig, path)
 
 
-def optimization(archive, path):
+def optimization(archive, path, sptt_archive=None):
     runs = list(archived_runs(archive, 'basis_penalty_bo'))
     manifest = json.loads(archive.read('basis_penalty_bo/manifest.json'))
+    methods = BO_METHODS
+    if sptt_archive is not None:
+        with ZipFile(sptt_archive) as added:
+            config = json.loads(added.read('same_starts/manifest.json'))
+            if any(config[key] != manifest[key] for key in (*COMPARABLE_SETTINGS, 'seeds')):
+                raise ValueError('SPTT controls differ from the original BO protocol')
+            runs.extend(archived_runs(added, 'same_starts'))
+        methods = (*BO_METHODS, SPTT)
     start, budget = manifest['start'], manifest['budget']
     seeds = [int(seed) for seed in manifest['seeds'].split(',')]
     tasks = (('qubo-0', 'QUBO-0'), ('nas101', 'NAS-Bench-101'))
     by_run = {(run['problem'], run['method'], run['seed']): run for run in runs}
-    expected = {(task, method, seed) for task, _ in tasks for method in BO_METHODS for seed in seeds}
+    expected = {(task, method, seed) for task, _ in tasks for method in methods for seed in seeds}
     if by_run.keys() != expected or len(runs) != len(expected):
         raise ValueError('Incomplete or duplicate BO trajectories')
 
     fig, axes = plt.subplots(1, 2, sharex=True, figsize=(7.1, 2.85), layout='constrained')
     counts = np.arange(start, budget + 1)
-    colors = (GREEN, OCHRE, BLUE, '#9c4e7a', '#56662e', '#62676c')
-    styles = ('-', '--', '-.', (0, (5, 1, 1, 1, 1, 1)), (0, (6, 2)), ':')
+    colors = (GREEN, OCHRE, BLUE, '#9c4e7a', '#56662e', '#62676c', '#ac3541')
+    styles = ('-', '--', '-.', (0, (5, 1, 1, 1, 1, 1)), (0, (6, 2)), ':', (0, (2, 1, 6, 1)))
     for ax, (task, title) in zip(axes, tasks):
         ax.set_title(title, fontsize=10)
         ax.grid(axis='y', color='#dce2e6', lw=0.6)
         ax.yaxis.set_major_locator(MaxNLocator(4))
         ax.yaxis.set_major_formatter(FuncFormatter(comma))
-        for method, label, color, style in zip(BO_METHODS, BO_LABELS, colors, styles):
+        for method, label, color, style in zip(methods, BO_LABELS, colors, styles):
             trajectories = []
             for seed in seeds:
                 run = by_run[task, method, seed]
@@ -140,7 +150,8 @@ def optimization(archive, path):
     fig.supxlabel('Число вычислений целевой функции', fontsize=9)
     fig.supylabel('Простой регрет', fontsize=9)
     handles, labels = axes[0].get_legend_handles_labels()
-    fig.legend(handles, labels, loc='outside upper center', frameon=False, ncols=3)
+    fig.legend(handles, labels, loc='outside upper center', frameon=False,
+               ncols=4 if sptt_archive is not None else 3)
     save(fig, path)
 
 
@@ -156,7 +167,9 @@ def main():
         structured(archive, args.output / 'tt_completion_structured.pdf')
     with ZipFile(args.results / 'basis_penalty' / 'runs.zip') as archive:
         basis_penalty(archive, args.output / 'tt_completion_basis.pdf')
-        optimization(archive, args.output / 'tt_completion_bo.pdf')
+        sptt_archive = args.results / 'bo_sptt_matched' / 'runs.zip'
+        optimization(archive, args.output / 'tt_completion_bo.pdf',
+                     sptt_archive if sptt_archive.is_file() else None)
 
 
 if __name__ == '__main__':
