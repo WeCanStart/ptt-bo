@@ -85,6 +85,14 @@ def score_at(model, points, criterion):
     return mean + np.sqrt(np.maximum(variance, 0))
 
 
+def approximate_ucb(model, shape, seed, rank, sweeps):
+    info = {}
+    cores = teneva.cross(lambda x: score_at(model, x, 'ucb'),
+                         teneva.rand(shape, rank, seed=seed), info=info,
+                         cache={}, dr_min=0, dr_max=0, nswp=sweeps)
+    return cores, int(info['m'])
+
+
 def select(model, shape, candidates, criterion, optimum):
     scores = score_at(model, coordinates(candidates, shape), criterion)
     position = int(scores.argmax())
@@ -144,11 +152,9 @@ def benchmark_snapshot(model, shape, observed, seed, args):
             cores = variance_cores(model.model)
             evaluations = 0
         else:
-            info = {}
-            init = teneva.rand(shape, args.cross_rank, seed=seed)
-            cores = teneva.cross(lambda x: score_at(model, x, criterion), init, info=info,
-                                 cache={}, dr_min=0, dr_max=0, nswp=args.cross_sweeps)
-            evaluations = int(info['m'])
+            cores, evaluations = approximate_ucb(
+                model, shape, seed, args.cross_rank, args.cross_sweeps,
+            )
         build_seconds = perf_counter() - before
         before = perf_counter()
         candidates, excluded, fallback = propose(
