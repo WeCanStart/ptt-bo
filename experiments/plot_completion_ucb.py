@@ -1,8 +1,11 @@
-"""Plot paired outcomes for the two 16^6 search experiments."""
+"""Rebuild the overview, search scaling and paired outcomes from archived runs."""
 import csv
+import json
 from pathlib import Path
+from zipfile import ZipFile
 
 import matplotlib.pyplot as plt
+import numpy as np
 from matplotlib.patches import Patch, Rectangle
 
 
@@ -25,9 +28,13 @@ def budget_plots():
     styles = ('-','--','-.',':')
     def series(ax, data, methods, title, ylabel, discrete=True):
         for i,(method,name) in enumerate(methods):
-            curve = sorted((int(r['step']),float(r['median'])) for r in data if r['method']==method)
+            curve = sorted((int(r['step']),float(r['q1']),float(r['median']),float(r['q3']))
+                           for r in data if r['method']==method)
             assert len(curve)==(97 if discrete else 4)
-            ax.plot(*zip(*curve), color=colors[i], ls=styles[i], lw=1.6,
+            steps, lower, median, upper = zip(*curve)
+            ax.fill_between(steps, lower, upper, step='post' if discrete else None,
+                            color=colors[i], alpha=.13, linewidth=0)
+            ax.plot(steps, median, color=colors[i], ls=styles[i], lw=1.6,
                     drawstyle='steps-post' if discrete else 'default',
                     marker=None if discrete else 'o', ms=3, label=name)
         ax.set(title=title, xlabel='Число запросов', ylabel=ylabel, xticks=[32,64,96,128])
@@ -39,7 +46,7 @@ def budget_plots():
            [('tt','TT со штрафом'),('tt-no-penalty','TT без штрафа'),('gp','GP')],
            'а) Восстановление SW-NIR','Относительная ошибка',False)
     series(b,video,[('tt-ucb','TT-cross UCB'),('pool-ucb','UCB по пулу'),('bt-logei','GP-LogEI')],
-           'б) Выбор кадров Carphone','Отставание от минимума')
+           'б) Выбор кадров Carphone','Простой регрет по MSE')
     for ax in (a,b):
         ax.legend(loc='upper right',frameon=False,fontsize=7.6)
         ax.set_ylim(top=ax.get_ylim()[1]*1.33)
@@ -49,9 +56,16 @@ def budget_plots():
     fig, (a,b) = plt.subplots(1,2,figsize=(6.45,2.65),layout='constrained')
     with (common/'snapshots.csv').open(encoding='utf-8', newline='') as f:
         shots = [r for r in csv.DictReader(f) if r['dataset']=='interactions' and int(r['level'])>=5]
-    for i,(m,label) in enumerate([('tt-ucb','TT-cross UCB'),('exact','Полный просмотр')]):
-        data = sorted((int(r['level']),float(r['cpu_seconds'])) for r in shots if r['method']==m)
-        a.plot(*zip(*data),label=label,color=colors[i],ls=styles[i],lw=1.6,marker='o',ms=3)
+    with ZipFile(common/'runs.zip') as archive:
+        for i,(m,label) in enumerate([('tt-ucb','TT-cross UCB'),('exact','Полный просмотр')]):
+            data = sorted((int(r['level']),float(r['cpu_seconds'])) for r in shots if r['method']==m)
+            levels, times = zip(*data)
+            samples = [[json.loads(archive.read(f'snapshots/interactions_{n}_{seed}.json'))
+                        ['results'][m]['cpu'] for seed in range(2000,2020)] for n in levels]
+            lower, median, upper = np.quantile(samples, [.25,.5,.75], axis=1)
+            np.testing.assert_allclose(median, times)
+            a.fill_between(levels,lower,upper,color=colors[i],alpha=.18,linewidth=0)
+            a.plot(levels,times,label=label,color=colors[i],ls=styles[i],lw=1.6,marker='o',ms=3)
     a.set(yscale='log',xticks=[5,8,12,16],xlabel='Число уровней на оси',ylabel='Процессорное время, с',
           title='а) Один поиск максимума UCB')
     a.grid(axis='y',alpha=.2)

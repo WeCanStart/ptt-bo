@@ -41,7 +41,9 @@ python experiments/run_tensor_completion.py --dataset swnir-spectra --source td_
   --steps 100 --update-steps 7 --batch-size 1 --rank 3 --workers 1 --pairs $arms
 ```
 
-Для перестроения рисунков в том же окружении нужен Matplotlib. Первый рисунок и графики поиска строятся из таблиц [общей серии](../results/comparison_audit/common128/README.md), [выбора кадров и каналов](../results/real_selection/README.md) и [трёх прикладных задач](../results/applied_selection/README.md). Для сборки статьи выполните `tectonic main.tex` из каталога `paper`. Скопируйте итоговый `main.pdf` в `tt_completion.pdf`, чтобы прежние ссылки открывали ту же версию.
+Для перестроения рисунков в том же окружении нужны Matplotlib и NumPy. Первый рисунок и графики поиска строятся из таблиц [общей серии](../results/comparison_audit/common128/README.md), [выбора кадров и каналов](../results/real_selection/README.md) и [трёх прикладных задач](../results/applied_selection/README.md). Для межквартильных интервалов времени на графике масштабирования скрипт читает по 20 запусков на размер сетки прямо из [архива общей серии](../results/comparison_audit/common128/runs.zip) и сверяет медианы с `snapshots.csv`.
+
+Для сборки статьи выполните `tectonic main.tex` из каталога `paper`. Скопируйте итоговый `main.pdf` в `tt_completion.pdf`, чтобы прежние ссылки открывали ту же версию.
 
 ```powershell
 python experiments/plot_completion_ucb.py
