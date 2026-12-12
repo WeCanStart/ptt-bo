@@ -18,8 +18,8 @@ NAMES = {'carphone': 'Carphone', 'indian-pines': 'Indian Pines'}
 TARGET = 'tt-ucb'
 
 
-def write_table(name, rows):
-    with (OUT/name).open('w', encoding='utf8', newline='') as f:
+def write_table(name, rows, out=OUT):
+    with (out/name).open('w', encoding='utf8', newline='') as f:
         csvout = csv.DictWriter(f, fieldnames=rows[0])
         csvout.writeheader()
         csvout.writerows(rows)
@@ -29,16 +29,17 @@ def read(path):
     return json.loads((OUT/path).read_bytes())
 
 
-def audit(name, method, seed):
-    data = read(f'runs/{name}_{seed}_{method}.json')
+def audit(name, method, seed, *, task_fn=task, out=OUT):
+    data = json.loads((out/f'runs/{name}_{seed}_{method}.json').read_bytes())
     assert (name, method, seed, 'ok') == tuple(data[k] for k in ('dataset','method','seed','status'))
     assert data.get('parameter', 0) == METHODS[method]
     indices = data['history']
     assert len(set(indices)) == len(indices) == BUDGET
     assert data['initial'] == indices[:START] == np.random.default_rng(seed).choice(
         np.prod(SHAPE), START, replace=False).tolist()
-    shape, _, score, test, optimal, split = task(name)
+    shape, _, score, test, optimal, split = task_fn(name)
     assert shape == tuple(data['shape']) and split == data['split'] and optimal == data['optimum']
+    assert min(indices) >= 0 and max(indices) < np.prod(shape)
     values = score(indices)
     np.testing.assert_allclose(values, data['values'], rtol=1e-10)
     path = np.minimum.accumulate(values)[START-1:] - (optimal or 0.)

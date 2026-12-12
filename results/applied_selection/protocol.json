@@ -1,0 +1,126 @@
+{
+  "tasks": [
+    "har",
+    "jpeg",
+    "grid33"
+  ],
+  "seeds": [
+    2200,
+    2201,
+    2202,
+    2203,
+    2204,
+    2205,
+    2206,
+    2207,
+    2208,
+    2209,
+    2210,
+    2211,
+    2212,
+    2213,
+    2214,
+    2215,
+    2216,
+    2217,
+    2218,
+    2219
+  ],
+  "methods": {
+    "tt-ucb": 3,
+    "pool-ucb": 3,
+    "random-prefix-ucb": 3,
+    "tt-mean": 3,
+    "bt-logei": 128,
+    "random": 0,
+    "coordinate": 0
+  },
+  "budget": 128,
+  "start": 32,
+  "shape": [
+    16,
+    16,
+    16,
+    16,
+    16,
+    16
+  ],
+  "split": {
+    "har": {
+      "train": [
+        1,
+        3,
+        5,
+        6,
+        7,
+        8,
+        11,
+        14,
+        15,
+        16,
+        17,
+        19,
+        21,
+        22,
+        23,
+        25
+      ],
+      "validation": [
+        26,
+        27,
+        28,
+        29,
+        30
+      ],
+      "test": [
+        2,
+        4,
+        9,
+        10,
+        12,
+        13,
+        18,
+        20,
+        24
+      ]
+    },
+    "jpeg": {
+      "validation": "china.jpg",
+      "test": "flower.jpg"
+    },
+    "grid33": {
+      "validation": [
+        0.6,
+        0.8,
+        1.0
+      ],
+      "test": [
+        0.7,
+        0.9,
+        1.05
+      ],
+      "buses": [
+        6,
+        12,
+        18,
+        22,
+        25,
+        30
+      ]
+    }
+  },
+  "inputs": {
+    "uci_har.zip": "c00b803081a5c797cd5e4b83700a9810b38d53d9d84e01917e090e1fdbc81031",
+    "case33bw.m": "b40831eeb444669ae876e2996f0dda9f05cd83e81b314b8dfca51e4890cca95d"
+  },
+  "pillow": "13.0.0",
+  "libjpeg": "8.0",
+  "jpeg_hashes": {
+    "china.jpg": "e701459344fd69797154c91add3bb5d70e5ed1a61d8bed889bab3a796104698d",
+    "flower.jpg": "3202904ed246795bf616c66d7859cd7c6080eff736c6e38dc5cc62779742033f"
+  },
+  "har_features": "5eddf920fd1d2de2db4a2af95050acaeaae49a477598e152e0fba7faade001ec",
+  "endpoint": "heldout loss after 128",
+  "test": "two-sided sign, Holm over all 18 comparisons",
+  "reference": "no global optimum assumed, exact UCB over unseen points on snapshots"
+}

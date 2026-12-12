@@ -1,0 +1,17 @@
+{
+  "task": "grid33",
+  "validation": 87.81677629847233,
+  "index": 7545454,
+  "point": [
+    7,
+    3,
+    2,
+    2,
+    6,
+    14
+  ],
+  "count": 16777216,
+  "torch": "2.5.1+cu121",
+  "device": "NVIDIA GeForce RTX 4070 Ti",
+  "seconds": 22.11845049999829
+}

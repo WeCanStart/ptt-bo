@@ -93,8 +93,8 @@ def factory(name, seed, root):
     return task(name)
 
 
-def coordinate(path, name, seed):
-    shape, _, objective, test, optimum, extra = task(name)
+def coordinate(path, name, seed, *, task_fn=task):
+    shape, _, objective, test, optimum, extra = task_fn(name)
     rng = np.random.default_rng(seed)
     history = rng.choice(np.prod(shape), START, replace=False).tolist()
     values, curve, cpu = [], {}, 0.

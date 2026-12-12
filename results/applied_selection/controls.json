@@ -1,0 +1,17 @@
+{
+  "validation_minimum": {
+    "grid33": 87.81677629842495,
+    "har": 0.5082128234161358
+  },
+  "jpeg_common_scale": {
+    "level": 6,
+    "validation": 2.016621450526932,
+    "test": 0.5954150322014051,
+    "test_bpp": 0.4960480093676815,
+    "test_mse": 9.936702283372366
+  },
+  "grid33_no_compensation": {
+    "validation": 132.40594310268605,
+    "test": 160.59363956720037
+  }
+}

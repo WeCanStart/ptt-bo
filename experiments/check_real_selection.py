@@ -40,14 +40,14 @@ def verify_oracle(name):
     print('Verified', name, flush=True)
 
 
-def snapshot(job):
+def snapshot(job, *, task_fn=task, out=OUT):
     name, seed = job
-    path = OUT/'snapshots'/f'{name}_{seed}.json'
+    path = out/'snapshots'/f'{name}_{seed}.json'
     if path.exists():
         return
     torch.set_num_threads(1)
     torch.manual_seed(seed)
-    shape, ordered, obj, _, _, _ = task(name)
+    shape, ordered, obj, _, _, _ = task_fn(name)
     sampled = np.random.default_rng(seed).choice(prod(shape), BUDGET+128, replace=False)
     obs, pool = sampled[:BUDGET], sampled[BUDGET:]
     y = -obj(obs)
