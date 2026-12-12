@@ -1,0 +1,15 @@
+{
+  "dataset": "indian-pines",
+  "evaluated": 16777216,
+  "optimum": 0.22571769573015027,
+  "index": 4760832,
+  "channels_zero_based": [
+    9,
+    52,
+    89,
+    112,
+    134,
+    167
+  ],
+  "cpu": 35.046875
+}

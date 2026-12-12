@@ -131,14 +131,14 @@ def search_job(path, name, seed, method, parameter, hebo_python):
         lease.unlink(missing_ok=True)
 
 
-def search_trajectory(path, name, seed, method, parameter, hebo_python):
+def search_trajectory(path, name, seed, method, parameter, hebo_python, *, case_factory=search_case):
     torch.set_num_threads(1)
     torch.manual_seed(seed)
     run = dict(dataset=name, seed=seed, method=method, parameter=parameter, history=[], curve={})
     hebo = None
     child_cpu = 0.
     try:
-        shape, ordered, objective, test, optimum, extra = search_case(name, seed, path.parent.parent)
+        shape, ordered, objective, test, optimum, extra = case_factory(name, seed, path.parent.parent)
         rng = np.random.default_rng(seed)
         history = rng.choice(prod(shape), START, replace=False).tolist()
         occupied = set(history)

@@ -1,0 +1,7 @@
+dataset,method,hits,n,gap,cross_cpu,full_cpu
+carphone,tt-ucb,20,20,0.0,0.0859375,1.625
+carphone,pool-ucb,0,20,0.722148101023677,0.0859375,1.625
+carphone,random-prefix-ucb,2,20,0.07116121900408556,0.0859375,1.625
+indian-pines,tt-ucb,19,20,0.0,0.09375,1.6171875
+indian-pines,pool-ucb,0,20,0.9090881725799358,0.09375,1.6171875
+indian-pines,random-prefix-ucb,1,20,0.26409479086607934,0.09375,1.6171875
