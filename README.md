@@ -6,7 +6,7 @@
 | **Тип работы** | Научная студия (НИР) |
 | **Автор** | Артём Хапилов |
 | **Научный руководитель** | Глеб Рыжаков |
-| **Текущая статья о дополнении тензоров** | [`paper/main.pdf`](paper/main.pdf) |
+| **Восстановление данных и поиск экстремума с помощью вероятностного тензорного поезда** | [Статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) |
 | **Предыдущая статья о байесовской оптимизации** | [`paper/legacy_bo.pdf`](paper/legacy_bo.pdf) |
 | **Доклад о дополнении тензоров (3 слайда)** | [`slides/three_slides.pdf`](slides/three_slides.pdf), [`slides/three_slides.pptx`](slides/three_slides.pptx) |
 

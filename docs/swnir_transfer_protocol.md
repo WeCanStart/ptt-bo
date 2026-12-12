@@ -41,10 +41,11 @@ python experiments/run_tensor_completion.py --dataset swnir-spectra --source td_
   --steps 100 --update-steps 7 --batch-size 1 --rank 3 --workers 1 --pairs $arms
 ```
 
-Для перестроения рисунков в том же окружении нужен Matplotlib. Схема на первой странице строится из кода, остальные рисунки из сохранённых журналов. Для сборки статьи выполните `tectonic main.tex` из каталога `paper`. Скопируйте итоговый `main.pdf` в `tt_completion.pdf`, чтобы прежние ссылки открывали ту же версию.
+Для перестроения рисунков в том же окружении нужен Matplotlib. Первый рисунок и графики поиска строятся из таблиц [общей серии](../results/comparison_audit/common128/README.md), [выбора кадров и каналов](../results/real_selection/README.md) и [трёх прикладных задач](../results/applied_selection/README.md). Для сборки статьи выполните `tectonic main.tex` из каталога `paper`. Скопируйте итоговый `main.pdf` в `tt_completion.pdf`, чтобы прежние ссылки открывали ту же версию.
 
 ```powershell
-python experiments/plot_completion_overview.py --output paper/tt_completion_overview.pdf
+python experiments/plot_completion_ucb.py
+python experiments/plot_completion_highlights.py ../active_swnir.mat
 python experiments/plot_swnir_transfer.py results/swnir_transfer/runs.zip --output paper/tt_completion_curves.pdf
 python experiments/plot_completion_paper.py results --output paper
 ```
