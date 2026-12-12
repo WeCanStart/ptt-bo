@@ -15,7 +15,7 @@ import numpy as np
 from scipy.io import savemat, loadmat
 
 from run_common_completion import (START, BUDGET, CPU_LIMIT, POINTS, REAL, SPECTRA, TUNE, EVAL,
-                                   dataset, mask, rank_choices)
+                                   dataset, mask, rank_choices, seal)
 from run_completion_transfer import FAMILIES, coordinates, write_json
 from run_ttc_tv import DRIVER, bond_ranks, initial_tensor, layout, padded_index
 
@@ -134,7 +134,8 @@ def main():
                 jobs.append((tuning/f'{name}_{seed}_{arm[0]}_{arm[1]}.json', name, seed, 'fixed', arm, POINTS))
 
     def run(jobs):
-        jobs = [spec for spec in jobs if not spec[0].exists()]
+        jobs = [spec for spec in jobs if not spec[0].exists()
+                or json.loads(spec[0].read_bytes())['status'] == 'error']
         with ProcessPoolExecutor(max_workers=args.workers) as pool:
             pending = {pool.submit(job, *spec, args.octave, args.upstream): spec[0] for spec in jobs}
             for i, future in enumerate(as_completed(pending), 1):
@@ -153,8 +154,8 @@ def main():
     ranking = rank_choices(ARMS, [(name, seed) for name in FAMILIES for seed in TUNE], score)
     _, cpu, index = ranking[0]
     chosen = ARMS[index]
-    write_json(root/'ttc-frozen.json', dict(selected=chosen, valid=bool(np.isfinite(cpu)), arms=ARMS,
-                                           tune_seeds=TUNE, eval_seeds=EVAL))
+    seal(root/'ttc-frozen.json', dict(selected=chosen, valid=bool(np.isfinite(cpu)), arms=ARMS,
+                                      tune_seeds=TUNE, eval_seeds=EVAL))
     if not np.isfinite(cpu):
         raise RuntimeError('No TTC-TV arm completed the synthetic tuning panel')
     jobs = []

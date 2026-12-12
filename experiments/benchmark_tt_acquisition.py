@@ -59,16 +59,24 @@ def sample_available(shape, observed, count, rng):
                                          side='right')
 
 
+def has_nonzero_norm(cores):
+    # A Kronecker product of two large TT cores can exceed available RAM.
+    # With all other cores right-orthogonal, the first core has the full norm.
+    if max(max(core.shape[0], core.shape[2]) for core in cores) > 16:
+        return np.linalg.norm(teneva.orthogonalize(cores, 0)[0]) > 0
+    return teneva.norm(cores) > 0
+
+
 def propose(cores, shape, observed, width, rng, *, signed):
     """Use the authors' modulus search and filter the resulting shortlist."""
-    if teneva.norm(cores) == 0:
+    if not has_nonzero_norm(cores):
         return sample_available(shape, observed, width, rng), 0, True
     points = beam_candidates(cores, width)
     if signed:
         # A second pass after shifting helps retrieve positive extrema of a signed TT.
         shift = float(np.min(teneva.get_many(cores, points)))
         shifted = teneva.sub(cores, shift)
-        if teneva.norm(shifted) > 0:
+        if has_nonzero_norm(shifted):
             points = np.concatenate((points, beam_candidates(shifted, width)))
     candidates = np.unique(np.ravel_multi_index(points.T, shape))
     eligible = candidates[~np.isin(candidates, observed)]

@@ -18,7 +18,7 @@ from benchmark_tt_acquisition import sample_available
 from pttbo.bo import ei_min, run_protes
 from pttbo.bo_botorch import _TurboState
 from pttbo.tensor_completion import FitConfig
-from run_common_completion import START, BUDGET, CPU_LIMIT, TUNE, EVAL, rank_choices
+from run_common_completion import START, BUDGET, CPU_LIMIT, TUNE, EVAL, rank_choices, seal
 from run_completion_transfer import coordinates, write_json
 from run_current_discrete_bo import _botorch_scores, problem
 from run_tensor_completion import build_model
@@ -40,6 +40,7 @@ METHODS = {
     'random': (0,), 'sobol': (0,), 'tt-ucb': (2, 3), 'pool-ucb': (2, 3),
     'random-prefix-ucb': (2, 3), 'tt-mean': (2, 3),
 }
+COMMON_METHODS = tuple(method for method in METHODS if method != 'hebo-adam')
 
 
 def hpo_case(name, seed, cache_path):
@@ -115,6 +116,22 @@ def unused_grid_point(shape, proposed, occupied, rng):
 
 
 def search_job(path, name, seed, method, parameter, hebo_python):
+    if path.exists():
+        return 'cached'
+    path.parent.mkdir(parents=True, exist_ok=True)
+    lease = path.with_suffix('.lease')
+    try:
+        lock = lease.open('x')
+    except FileExistsError:
+        return 'leased'
+    lock.close()
+    try:
+        return search_trajectory(path, name, seed, method, parameter, hebo_python)
+    finally:
+        lease.unlink(missing_ok=True)
+
+
+def search_trajectory(path, name, seed, method, parameter, hebo_python):
     torch.set_num_threads(1)
     torch.manual_seed(seed)
     run = dict(dataset=name, seed=seed, method=method, parameter=parameter, history=[], curve={})
@@ -320,7 +337,8 @@ def main():
     parser.add_argument('stage', choices=('tune', 'evaluate', 'all'))
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--workers', type=int, default=5)
-    parser.add_argument('--methods', default=','.join(METHODS))
+    parser.add_argument('--methods', default=','.join(COMMON_METHODS))
+    parser.add_argument('--cases', help='Optional subset of evaluation datasets. Tuning always uses all synthetic cases.')
     parser.add_argument('--hebo-python', default=str(SOURCE/'hebo_env/python.exe'))
     args = parser.parse_args()
     methods = tuple(args.methods.split(','))
@@ -334,13 +352,15 @@ def main():
             if stage == 'tune':
                 manifest = dict(method=method, parameters=METHODS[method], seeds=TUNE, cases=TUNING_CASES,
                                 checkpoints=(32, 64, 96, 128), cpu_limit=CPU_LIMIT)
-                write_json(args.output / 'search-tuning-plans' / f'{method}.json', manifest)
+                seal(args.output / 'search-tuning-plans' / f'{method}.json', manifest)
                 cases = TUNING_CASES
                 seeds = TUNE
                 params = METHODS[method]
             else:
                 locked = json.loads(freeze.read_bytes())
-                cases = (*BO_CASES, *HPO_DATASETS)
+                cases = tuple(args.cases.split(',')) if args.cases else (*BO_CASES, *HPO_DATASETS)
+                if not set(cases) <= set((*BO_CASES, *HPO_DATASETS)):
+                    parser.error('Unknown evaluation dataset')
                 seeds = EVAL
                 params = (locked['parameter'],)
                 if not locked['valid']:
@@ -361,7 +381,7 @@ def main():
             pending = {pool.submit(search_job, *job): job[0] for job in jobs}
             for i, future in enumerate(as_completed(pending), 1):
                 status = future.result()
-                if status != 'ok' or i % 20 == 0 or i == len(jobs):
+                if status not in ('ok', 'cached', 'leased') or i % 20 == 0 or i == len(jobs):
                     print(f'{stage} {i}/{len(jobs)} {status} {pending[future].name}', flush=True)
         if stage == 'tune':
             for method in methods:
@@ -373,10 +393,10 @@ def main():
                 ranked = rank_choices(METHODS[method], cases, outcomes)
                 _, cost, index = ranked[0]
                 path = args.output / 'search-tuning-plans' / f'{method}.json'
-                write_json(args.output / 'search-frozen' / f'{method}.json',
-                           dict(parameter=METHODS[method][index], valid=bool(np.isfinite(cost)),
-                                ranking=[[score, cpu if np.isfinite(cpu) else None, i] for score, cpu, i in ranked],
-                                tuning_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
+                seal(args.output / 'search-frozen' / f'{method}.json',
+                     dict(parameter=METHODS[method][index], valid=bool(np.isfinite(cost)),
+                          ranking=[[score, cpu if np.isfinite(cpu) else None, i] for score, cpu, i in ranked],
+                          tuning_sha256=hashlib.sha256(path.read_bytes()).hexdigest()))
 
 
 if __name__ == '__main__':

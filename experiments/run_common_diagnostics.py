@@ -71,6 +71,7 @@ def main():
     parser.add_argument('stage', choices=('snapshots', 'replay', 'window'))
     parser.add_argument('--output', type=Path, required=True)
     parser.add_argument('--workers', type=int, default=2)
+    parser.add_argument('--refresh-snapshots', action='store_true')
     args = parser.parse_args()
     root = args.output
     lock = json.loads((root/'completion-frozen.json').read_bytes())['selected']
@@ -109,7 +110,7 @@ def main():
             for family, level in cases:
                 for seed in EVAL:
                     path = root/'snapshots'/f'{family}_{level}_{seed}.json'
-                    if not path.exists():
+                    if args.refresh_snapshots or not path.exists():
                         future = pool.submit(snapshot, path, family, level, seed, lock['tt'])
                         pending[future] = (path, family, level, seed)
             for i, future in enumerate(as_completed(pending), 1):

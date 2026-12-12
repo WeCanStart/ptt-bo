@@ -1,0 +1,1260 @@
+[
+  {
+    "mode": "fixed",
+    "dataset": "smooth-tt",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.24324077709448783,
+    "ci95": [
+      0.187768724154455,
+      0.2946100624708302
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "smooth-tt",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": 0.01260679259116848,
+    "ci95": [
+      -0.04128390596036785,
+      0.07445285040867167
+    ],
+    "wins": 9,
+    "losses": 11,
+    "ties": 0,
+    "p": 0.8238029479980469,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "fixed",
+    "dataset": "smooth-tt",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.08947116971158647,
+    "ci95": [
+      -0.14181238417878475,
+      -0.07268727305154077
+    ],
+    "wins": 18,
+    "losses": 2,
+    "ties": 0,
+    "p": 0.0004024505615234375,
+    "p_holm": 0.002414703369140625
+  },
+  {
+    "mode": "active",
+    "dataset": "smooth-tt",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.16041703740894314,
+    "ci95": [
+      0.04853610619145057,
+      0.20838177885664758
+    ],
+    "wins": 3,
+    "losses": 17,
+    "ties": 0,
+    "p": 0.0025768280029296875,
+    "p_holm": 0.015460968017578125
+  },
+  {
+    "mode": "active",
+    "dataset": "smooth-tt",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.042287532094292035,
+    "ci95": [
+      -0.09478519787922568,
+      0.037171989903839575
+    ],
+    "wins": 12,
+    "losses": 8,
+    "ties": 0,
+    "p": 0.5034446716308594,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "fixed",
+    "dataset": "axis-gp",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.13950899598684072,
+    "ci95": [
+      0.103458232393117,
+      0.16522280517554472
+    ],
+    "wins": 1,
+    "losses": 19,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "fixed",
+    "dataset": "axis-gp",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.11651827226547312,
+    "ci95": [
+      -0.1776482712814942,
+      -0.0879928792504833
+    ],
+    "wins": 19,
+    "losses": 1,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "fixed",
+    "dataset": "axis-gp",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.1847037451309699,
+    "ci95": [
+      -0.22261236018077873,
+      -0.12417996349953564
+    ],
+    "wins": 19,
+    "losses": 1,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "active",
+    "dataset": "axis-gp",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.13998477219472033,
+    "ci95": [
+      0.10724227728946553,
+      0.17137320422924052
+    ],
+    "wins": 1,
+    "losses": 19,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "active",
+    "dataset": "axis-gp",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.16517288781199777,
+    "ci95": [
+      -0.27418159315370993,
+      -0.13286210668658385
+    ],
+    "wins": 19,
+    "losses": 1,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "fixed",
+    "dataset": "peaks",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.02182214817463836,
+    "ci95": [
+      0.005220763582693896,
+      0.038896212930301405
+    ],
+    "wins": 2,
+    "losses": 18,
+    "ties": 0,
+    "p": 0.0004024505615234375,
+    "p_holm": 0.002414703369140625
+  },
+  {
+    "mode": "fixed",
+    "dataset": "peaks",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.14148557451508503,
+    "ci95": [
+      -0.20145816898696134,
+      -0.1148043461206141
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "peaks",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.0749180393739945,
+    "ci95": [
+      -0.08550069774200347,
+      -0.05284357444637554
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "peaks",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.028112687730413338,
+    "ci95": [
+      0.017647499807790096,
+      0.04463453142871776
+    ],
+    "wins": 4,
+    "losses": 16,
+    "ties": 0,
+    "p": 0.01181793212890625,
+    "p_holm": 0.047271728515625
+  },
+  {
+    "mode": "active",
+    "dataset": "peaks",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.16352257911172996,
+    "ci95": [
+      -0.20053161475406922,
+      -0.13307770584291378
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "scrambled",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.13999894375696997,
+    "ci95": [
+      0.10916019997320972,
+      0.20153682607016826
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "scrambled",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": 0.18745492752129445,
+    "ci95": [
+      0.15327837325059224,
+      0.24263595498313367
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "scrambled",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": 0.06300673223227393,
+    "ci95": [
+      0.04300249413399554,
+      0.08383080051267733
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "scrambled",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.1277663019177373,
+    "ci95": [
+      0.1015879192614853,
+      0.1819386737902517
+    ],
+    "wins": 1,
+    "losses": 19,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "active",
+    "dataset": "scrambled",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": 0.2600102026636123,
+    "ci95": [
+      0.19376039336001522,
+      0.2714200864483674
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "flow",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.15515445203362013,
+    "ci95": [
+      0.11765192198808042,
+      0.17981625958003747
+    ],
+    "wins": 1,
+    "losses": 19,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "fixed",
+    "dataset": "flow",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.28079338643031887,
+    "ci95": [
+      -0.3028213689510342,
+      -0.24865403439747885
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "flow",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.15278617510104975,
+    "ci95": [
+      -0.17754426085383979,
+      -0.1427038734102922
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "flow",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": -0.070557923379762,
+    "ci95": [
+      -0.10539927457497494,
+      -0.05159293745862184
+    ],
+    "wins": 19,
+    "losses": 1,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "active",
+    "dataset": "flow",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.4625556772064465,
+    "ci95": [
+      -0.4824015620224265,
+      -0.43601793317424287
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "amino",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.35552080146019094,
+    "ci95": [
+      0.3028499841062139,
+      0.37639589994212785
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "amino",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.1937296247000534,
+    "ci95": [
+      -0.21203955429142013,
+      -0.16589557569082553
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "amino",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.15872925400575788,
+    "ci95": [
+      -0.16929784618681865,
+      -0.14595985648011534
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "amino",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.05737352871224276,
+    "ci95": [
+      0.026549128214346976,
+      0.0772317264625261
+    ],
+    "wins": 3,
+    "losses": 17,
+    "ties": 0,
+    "p": 0.0025768280029296875,
+    "p_holm": 0.015460968017578125
+  },
+  {
+    "mode": "active",
+    "dataset": "amino",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.5208031737146596,
+    "ci95": [
+      -0.5467233775883331,
+      -0.4813615103879174
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "swnir-spectra",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.04377675339993267,
+    "ci95": [
+      0.029316265211146886,
+      0.05792033614337399
+    ],
+    "wins": 2,
+    "losses": 18,
+    "ties": 0,
+    "p": 0.0004024505615234375,
+    "p_holm": 0.002414703369140625
+  },
+  {
+    "mode": "fixed",
+    "dataset": "swnir-spectra",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.34015643666301276,
+    "ci95": [
+      -0.3711198900761624,
+      -0.32682003736773213
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "swnir-spectra",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.1960389538206177,
+    "ci95": [
+      -0.20376669048640278,
+      -0.19131990691114897
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "swnir-spectra",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": -0.013628190220485614,
+    "ci95": [
+      -0.034464044149434075,
+      -0.0007670182573774678
+    ],
+    "wins": 14,
+    "losses": 6,
+    "ties": 0,
+    "p": 0.11531829833984375,
+    "p_holm": 0.34595489501953125
+  },
+  {
+    "mode": "active",
+    "dataset": "swnir-spectra",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.3889162406653516,
+    "ci95": [
+      -0.3996868910607745,
+      -0.374793982203975
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "carphone",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.11378000643441619,
+    "ci95": [
+      0.09783312644126305,
+      0.13374122753748513
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "carphone",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.7666524064998292,
+    "ci95": [
+      -0.9390471810437802,
+      -0.589360753690267
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "carphone",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.05939659091836372,
+    "ci95": [
+      -0.06368376413252663,
+      -0.04904431991109259
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "carphone",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.03566771436411981,
+    "ci95": [
+      0.02064289458514937,
+      0.05370757685663563
+    ],
+    "wins": 2,
+    "losses": 18,
+    "ties": 0,
+    "p": 0.0004024505615234375,
+    "p_holm": 0.0028171539306640625
+  },
+  {
+    "mode": "active",
+    "dataset": "carphone",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.7609236719686624,
+    "ci95": [
+      -0.8936035342135186,
+      -0.600967999763218
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "indian-pines",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.04741119632801097,
+    "ci95": [
+      0.03758882336314179,
+      0.05256714931808622
+    ],
+    "wins": 1,
+    "losses": 19,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.0004405975341796875
+  },
+  {
+    "mode": "fixed",
+    "dataset": "indian-pines",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -1.0607545497703414,
+    "ci95": [
+      -1.1209060772989718,
+      -0.9043548773235035
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "indian-pines",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": -0.13059647349733391,
+    "ci95": [
+      -0.1412832545699425,
+      -0.11406825031813168
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "indian-pines",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.054016834710557765,
+    "ci95": [
+      0.04770128795196167,
+      0.06285035926604499
+    ],
+    "wins": 0,
+    "losses": 20,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "active",
+    "dataset": "indian-pines",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.9363090175773567,
+    "ci95": [
+      -0.9891749995351384,
+      -0.8521691197054486
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "alog",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": -0.04224638720450852,
+    "ci95": [
+      -0.09067540217769265,
+      -0.0030187348528863955
+    ],
+    "wins": 14,
+    "losses": 6,
+    "ties": 0,
+    "p": 0.11531829833984375,
+    "p_holm": 0.34595489501953125
+  },
+  {
+    "mode": "fixed",
+    "dataset": "alog",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -1.1425467476837112,
+    "ci95": [
+      -1.4004490608029594,
+      -0.9972181899861134
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 5.7220458984375e-05
+  },
+  {
+    "mode": "fixed",
+    "dataset": "alog",
+    "method": "tt",
+    "comparator": "tt-no-penalty",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "wins": 0,
+    "losses": 0,
+    "ties": 20,
+    "p": 1.0,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "active",
+    "dataset": "alog",
+    "method": "tt",
+    "comparator": "gp",
+    "n": 20,
+    "difference": 0.0022007151949625103,
+    "ci95": [
+      -0.01820331632997657,
+      0.026319908074217246
+    ],
+    "wins": 9,
+    "losses": 11,
+    "ties": 0,
+    "p": 0.8238029479980469,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "active",
+    "dataset": "alog",
+    "method": "tt",
+    "comparator": "sptt",
+    "n": 20,
+    "difference": -0.9523167941319515,
+    "ci95": [
+      -1.1982221542436229,
+      -0.7802748060362206
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-0",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -2.324458946411327,
+    "ci95": [
+      -2.8973706905341823,
+      -1.3866649374696172
+    ],
+    "wins": 19,
+    "losses": 0,
+    "ties": 1,
+    "p": 3.814697265625e-06,
+    "p_holm": 6.4849853515625e-05
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-0",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "wins": 0,
+    "losses": 1,
+    "ties": 19,
+    "p": 1.0,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-1",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -1.7597204083348457,
+    "ci95": [
+      -2.422414294472774,
+      -1.2664258220850648
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-1",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "wins": 1,
+    "losses": 0,
+    "ties": 19,
+    "p": 1.0,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-perm-0",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -1.4792406899195072,
+    "ci95": [
+      -2.292923060398393,
+      -0.6108425618952804
+    ],
+    "wins": 19,
+    "losses": 1,
+    "ties": 0,
+    "p": 4.00543212890625e-05,
+    "p_holm": 0.000560760498046875
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-perm-0",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "wins": 1,
+    "losses": 1,
+    "ties": 18,
+    "p": 1.0,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-perm-1",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -1.6904056804059584,
+    "ci95": [
+      -2.0158186811175103,
+      -1.4158127643658114
+    ],
+    "wins": 19,
+    "losses": 0,
+    "ties": 1,
+    "p": 3.814697265625e-06,
+    "p_holm": 6.4849853515625e-05
+  },
+  {
+    "mode": "bo",
+    "dataset": "qubo-perm-1",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "wins": 2,
+    "losses": 0,
+    "ties": 18,
+    "p": 0.5,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "lowrank-0",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -1.9069105603615821,
+    "ci95": [
+      -2.784673378403297,
+      -1.088976746984229
+    ],
+    "wins": 17,
+    "losses": 1,
+    "ties": 2,
+    "p": 0.00014495849609375,
+    "p_holm": 0.00188446044921875
+  },
+  {
+    "mode": "bo",
+    "dataset": "lowrank-0",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      -0.2638080360658783,
+      0.0
+    ],
+    "wins": 8,
+    "losses": 4,
+    "ties": 8,
+    "p": 0.3876953125,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "lowrank-1",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -1.3362114940046723,
+    "ci95": [
+      -2.0035296219724206,
+      -0.9823061512830558
+    ],
+    "wins": 18,
+    "losses": 0,
+    "ties": 2,
+    "p": 7.62939453125e-06,
+    "p_holm": 0.00011444091796875
+  },
+  {
+    "mode": "bo",
+    "dataset": "lowrank-1",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      -0.44041155437053403,
+      0.0
+    ],
+    "wins": 8,
+    "losses": 5,
+    "ties": 7,
+    "p": 0.5810546875,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "nas101",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -0.00010013580322265625,
+    "ci95": [
+      -0.0022702813148498535,
+      0.0
+    ],
+    "wins": 13,
+    "losses": 0,
+    "ties": 7,
+    "p": 0.000244140625,
+    "p_holm": 0.0029296875
+  },
+  {
+    "mode": "bo",
+    "dataset": "nas101",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      0.0,
+      0.0
+    ],
+    "wins": 0,
+    "losses": 2,
+    "ties": 18,
+    "p": 0.5,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "pendulum",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -106.57033549895607,
+    "ci95": [
+      -161.6477525636883,
+      -32.47125982482288
+    ],
+    "wins": 16,
+    "losses": 3,
+    "ties": 1,
+    "p": 0.004425048828125,
+    "p_holm": 0.048675537109375
+  },
+  {
+    "mode": "bo",
+    "dataset": "pendulum",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      0.0,
+      106.57033549895607
+    ],
+    "wins": 0,
+    "losses": 8,
+    "ties": 12,
+    "p": 0.0078125,
+    "p_holm": 0.078125
+  },
+  {
+    "mode": "bo",
+    "dataset": "additive",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -0.12230989948573606,
+    "ci95": [
+      -0.15630260537892082,
+      -0.0802089655997213
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "bo",
+    "dataset": "additive",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0,
+    "ci95": [
+      -0.004840222979500652,
+      0.00600850317678997
+    ],
+    "wins": 8,
+    "losses": 8,
+    "ties": 4,
+    "p": 1.0,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "bo",
+    "dataset": "interactions",
+    "method": "tt-ei",
+    "comparator": "sptt-ei",
+    "n": 20,
+    "difference": -0.37484947771173494,
+    "ci95": [
+      -0.4247103749245025,
+      -0.30628377202923585
+    ],
+    "wins": 20,
+    "losses": 0,
+    "ties": 0,
+    "p": 1.9073486328125e-06,
+    "p_holm": 3.814697265625e-05
+  },
+  {
+    "mode": "bo",
+    "dataset": "interactions",
+    "method": "tt-ei",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": -0.01262901570060937,
+    "ci95": [
+      -0.056630975662956884,
+      0.04285767539761959
+    ],
+    "wins": 12,
+    "losses": 8,
+    "ties": 0,
+    "p": 0.5034446716308594,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "hpo",
+    "dataset": "digits",
+    "method": "tt-ucb",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.0023876798605883126,
+    "ci95": [
+      -0.004697687017537783,
+      0.007226548218166172
+    ],
+    "wins": 7,
+    "losses": 12,
+    "ties": 1,
+    "p": 0.359283447265625,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "hpo",
+    "dataset": "digits",
+    "method": "tt-ucb",
+    "comparator": "random",
+    "n": 20,
+    "difference": -0.002398464875724343,
+    "ci95": [
+      -0.011298315441524376,
+      0.008908949362814927
+    ],
+    "wins": 11,
+    "losses": 7,
+    "ties": 2,
+    "p": 0.480682373046875,
+    "p_holm": 1.0
+  },
+  {
+    "mode": "hpo",
+    "dataset": "wine",
+    "method": "tt-ucb",
+    "comparator": "bt-logei",
+    "n": 20,
+    "difference": 0.002474588005591593,
+    "ci95": [
+      -0.00021219269279700763,
+      0.008410356535593522
+    ],
+    "wins": 6,
+    "losses": 14,
+    "ties": 0,
+    "p": 0.11531829833984375,
+    "p_holm": 0.461273193359375
+  },
+  {
+    "mode": "hpo",
+    "dataset": "wine",
+    "method": "tt-ucb",
+    "comparator": "random",
+    "n": 20,
+    "difference": 0.0005394309456678249,
+    "ci95": [
+      -0.008043335336466891,
+      0.009442632983926929
+    ],
+    "wins": 10,
+    "losses": 10,
+    "ties": 0,
+    "p": 1.0,
+    "p_holm": 1.0
+  }
+]

@@ -66,6 +66,16 @@ def configuration_id(label, arm):
     return f'{label}-{arm[0]}-{arm[1]}'.replace(':', '-')
 
 
+def seal(path, content):
+    """Never reuse a work directory with different tuning inputs or selected settings."""
+    expected = json.loads(json.dumps(content, allow_nan=False))
+    if path.exists():
+        if json.loads(path.read_bytes()) != expected:
+            raise ValueError(f'Existing manifest differs: {path}')
+    else:
+        write_json(path, content)
+
+
 def completion_job(path, source, name, seed, mode, label, arm, policy, budget=BUDGET, replay=None):
     torch.set_num_threads(1)
     row = dict(dataset=name, seed=seed, mode=mode, method=label, arm=arm, policy=policy,
@@ -242,7 +252,7 @@ def main():
     if args.phase in ('tune', 'all'):
         manifest = dict(grid=GRID, seeds=TUNE, families=FAMILIES, checkpoints=POINTS, cpu_limit=CPU_LIMIT,
                         environment=platform.platform(), python=platform.python_version(), torch=torch.__version__)
-        write_json(tune / 'manifest.json', manifest)
+        seal(tune / 'manifest.json', manifest)
         jobs = []
         for name in FAMILIES:
             for seed in TUNE:
@@ -253,8 +263,8 @@ def main():
                             jobs.append((path, source, name, seed, 'fixed', label, arm, 'fixed'))
         run_jobs(jobs, args.workers)
         chosen = fixed_tuning(tune)
-        write_json(root / 'completion-frozen.json', dict(selected=chosen, tune_seeds=TUNE, eval_seeds=EVAL,
-                                                        manifest_sha256=hashlib.sha256((tune/'manifest.json').read_bytes()).hexdigest()))
+        seal(root / 'completion-frozen.json', dict(selected=chosen, tune_seeds=TUNE, eval_seeds=EVAL,
+                                                   manifest_sha256=hashlib.sha256((tune/'manifest.json').read_bytes()).hexdigest()))
         print(f'Frozen: {chosen}', flush=True)
     if args.phase in ('evaluate', 'all'):
         chosen = json.loads((root / 'completion-frozen.json').read_bytes())['selected']
