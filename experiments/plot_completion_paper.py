@@ -54,6 +54,8 @@ def dot_axes(fig, axes, labels, xlabel):
     for ax in axes:
         ax.set_yticks(positions, labels)
         ax.grid(axis='x', color='#dce2e6', lw=0.6)
+        ax.set_axisbelow(True)
+        ax.grid(axis='y', color='#a9b5bc', lw=0.65, linestyle=(0, (3, 3)))
         ax.tick_params(axis='y', length=0)
         ax.xaxis.set_major_formatter(FuncFormatter(comma))
     axes[0].invert_yaxis()
@@ -62,7 +64,7 @@ def dot_axes(fig, axes, labels, xlabel):
 
 
 def structured(archive, path):
-    fig, axes = plt.subplots(1, 2, sharey=True, sharex=True, figsize=(7.1, 2.45), layout='constrained')
+    fig, axes = plt.subplots(1, 2, sharey=True, figsize=(7.1, 2.65), layout='constrained')
     positions = dot_axes(fig, axes, RECON_LABELS, 'Относительная ошибка')
     methods = (TT, LINKED, BASIS10, GP)
     for ax, (key, title) in zip(axes, (('swnir', 'SW-NIR'), ('amino', 'Amino Acid'))):
@@ -74,8 +76,10 @@ def structured(archive, path):
             low, middle, high = np.quantile(values, [0.25, 0.5, 0.75], axis=1)
             ax.errorbar(middle, positions + offset, xerr=[middle - low, high - middle],
                         color=color, fmt=marker, markersize=4, capsize=2, lw=1.1, label=label)
-    axes[0].set_xlim(left=0)
-    axes[0].xaxis.set_major_locator(MaxNLocator(4))
+        ax.set_xlim(left=0)
+        ax.xaxis.set_major_locator(MaxNLocator(4))
+        ax.tick_params(axis='y', labelleft=True, labelsize=8)
+        ax.set_ylim(len(methods)-.52, -.48)
     handles, labels = axes[0].get_legend_handles_labels()
     fig.legend(handles, labels, loc='outside upper center', frameon=False, ncols=2)
     save(fig, path)

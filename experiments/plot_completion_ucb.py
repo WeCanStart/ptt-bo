@@ -12,7 +12,7 @@ from matplotlib.patches import Patch, Rectangle
 ROOT = Path(__file__).resolve().parents[1]
 TASKS = {'carphone': 'Carphone', 'indian-pines': 'Indian Pines', 'har': 'UCI HAR',
          'jpeg': 'JPEG', 'grid33': 'Сеть, 33 узла'}
-METHODS = {'pool-ucb': 'UCB по\nпулу', 'random-prefix-ucb': 'UCB по\nпрефиксам',
+METHODS = {'pool-ucb': 'UCB по 128\nточкам', 'random-prefix-ucb': 'UCB по\nпрефиксам',
            'tt-mean': 'TT по\nсреднему', 'bt-logei': 'GP-LogEI',
            'coordinate': 'По одной\nоси', 'random': 'Случайный\nпоиск'}
 COLORS = ('#006b68', '#c4cbd0', '#b35020')
@@ -45,8 +45,8 @@ def budget_plots():
     series(a,[r for r in rows if r['mode']=='fixed' and r['dataset']=='swnir-spectra'],
            [('tt','TT со штрафом'),('tt-no-penalty','TT без штрафа'),('gp','GP')],
            'а) Восстановление SW-NIR','Относительная ошибка',False)
-    series(b,video,[('tt-ucb','TT-cross UCB'),('pool-ucb','UCB по пулу'),('bt-logei','GP-LogEI')],
-           'б) Выбор кадров Carphone','Простой регрет по MSE')
+    series(b,video,[('tt-ucb','TT-cross UCB'),('pool-ucb','UCB по 128 точкам'),('bt-logei','GP-LogEI')],
+           'б) Выбор кадров Carphone','Превышение ошибки над минимумом')
     for ax in (a,b):
         ax.legend(loc='upper right',frameon=False,fontsize=7.6)
         ax.set_ylim(top=ax.get_ylim()[1]*1.33)
@@ -71,9 +71,9 @@ def budget_plots():
     a.grid(axis='y',alpha=.2)
     a.legend(frameon=False,fontsize=7.5)
     series(b,[r for r in rows if r['mode']=='bo' and r['dataset']=='interactions'],
-           [('tt-ucb','TT-cross UCB'),('pool-ucb','UCB по пулу'),('bt-logei','GP-LogEI'),
+           [('tt-ucb','TT-cross UCB'),('pool-ucb','UCB по 128 точкам'),('bt-logei','GP-LogEI'),
             ('random-prefix-ucb','UCB по префиксам')],
-           'б) Оптимизация на сетке $16^6$','Простой регрет')
+           'б) Оптимизация на сетке $16^6$','Отклонение от минимума')
     b.set_ylim(top=b.get_ylim()[1]*1.35)
     b.legend(loc='upper right',frameon=False,fontsize=7.4)
     fig.savefig(ROOT/'paper/tt_search_scale.pdf',metadata={'CreationDate':None})

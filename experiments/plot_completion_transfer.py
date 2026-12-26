@@ -74,7 +74,7 @@ def cost(data, path):
     fig, axes = plt.subplots(2, 2, figsize=(7.1, 3.65), layout='constrained')
     for i, name in enumerate(('swnir-spectra', 'indian-pines')):
         for ax, field, title, scale in (
-                (axes[i, 0], 'fit_cpu', 'Время CPU подгонки, с', 1.),
+                (axes[i, 0], 'fit_cpu', 'Время обучения, с', 1.),
                 (axes[i, 1], 'peak', 'Пиковая память, МиБ', 2**20)):
             panel(ax, f'{DATASETS[name]} · {title}')
             handles = [

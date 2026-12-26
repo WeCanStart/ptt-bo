@@ -46,8 +46,10 @@ python experiments/run_tensor_completion.py --dataset swnir-spectra --source td_
 Для сборки статьи выполните `tectonic main.tex` из каталога `paper`. Скопируйте итоговый `main.pdf` в `tt_completion.pdf`, чтобы прежние ссылки открывали ту же версию.
 
 ```powershell
+$env:MKL_THREADING_LAYER = 'SEQUENTIAL'
 python experiments/plot_completion_ucb.py
 python experiments/plot_completion_highlights.py ../active_swnir.mat
 python experiments/plot_swnir_transfer.py results/swnir_transfer/runs.zip --output paper/tt_completion_curves.pdf
 python experiments/plot_completion_paper.py results --output paper
+python experiments/plot_completion_transfer.py results/completion_transfer/summary.json --output paper
 ```
