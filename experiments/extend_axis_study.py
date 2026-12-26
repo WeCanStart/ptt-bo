@@ -54,7 +54,7 @@ def target_path(name,seed,method):
     return OUT/f'{name}_{seed}_{method}.json'
 
 
-def run(name,seed,subset=ARMS):
+def run(name,seed,subset=ARMS,recover_sptt=False):
     from scaling_gp import dense,predict
     from run_completion_transfer import write_json
     from queue_structure_day import resource_sample
@@ -78,6 +78,11 @@ def run(name,seed,subset=ARMS):
             del state
         elif m=='sptt':
             model=a.prepare_model('sptt',rank,shape,axes,seed)
+            if recover_sptt and len(shape)==64:
+                from types import MethodType
+                from repair_axis_sptt import stable_fit
+                model._fit=MethodType(stable_fit,model)
+                r['second_moments']='qr-recovery'
             model.config=replace(model.config,steps=30,update_steps=12)
             for b in (*a.SIZES,N):
                 model.fit(x[:b],y[:b])
@@ -160,7 +165,7 @@ def run_queue(args):
                 todo.clear()
             while todo and len(pending)<args.workers and resource_sample()[3]>3.6+2.6*len(pending):
                 key=todo.pop(0)
-                pending[pool.submit(run,*key)]=key
+                pending[pool.submit(run,*key,recover_sptt=args.recover_sptt)]=key
             if pending:
                 done,_=wait(pending,return_when=FIRST_COMPLETED)
                 for f in done:
@@ -187,6 +192,8 @@ if __name__=='__main__':
     parser.add_argument('--workers',type=int,default=2)
     parser.add_argument('--deadline',type=float,default=float('inf'))
     parser.add_argument('--pilot',action='store_true')
+    parser.add_argument('--recover-sptt',action='store_true',
+                        help='Use QR propagation for missing 64-dimensional SPTT runs')
     args=parser.parse_args()
     if args.pilot:
         a.setup()

@@ -13,6 +13,15 @@ except ImportError:
 
 
 class Designs(unittest.TestCase):
+    def test_schedule(self):
+        import axis_training_length as long
+        self.assertEqual(len(list(study.jobs())),2224)
+        self.assertEqual(sum(study.repeats(s,'models') for s in FOUR+HIGH+study.REAL),408)
+        jobs=list(long.jobs())
+        self.assertEqual(len(jobs),1152)
+        self.assertEqual(len(jobs),len(set(jobs)))
+        self.assertFalse(any(m=='qtt-level' and name in ONE for name,_,m in jobs))
+
     def test_large_extension(self):
         from extend_axis_study import extended
         for name in ('jump4','mixed64'):
@@ -61,12 +70,47 @@ class Designs(unittest.TestCase):
         x=study.interval_score(np.arange(16.),np.array([12.,16.]),np.ones(16),np.ones(2))
         self.assertEqual(x,dict(score=40.,coverage=.5,width=30.))
 
+    def test_regional_calibration(self):
+        from summarize_axis_study import regional_intervals
+        z=np.r_[np.arange(16.),12.,16.]
+        mu=np.zeros_like(z)
+        loc=regional_intervals(mu,z,16,np.ones_like(z),np.array([.03,-.08]))
+        self.assertEqual((loc['near_coverage'],loc['far_coverage']),(1.,0.))
+        self.assertAlmostEqual(loc['near_width'],loc['far_width'])
+        self.assertAlmostEqual(loc['near_width'],15.)
+
 
 @unittest.skipIf(torch is None,'needs torch')
 class Inference(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         study.setup()
+
+    def test_streaming_qr(self):
+        from types import MethodType
+        from repair_axis_sptt import stable_fit
+        shape,axes,x,y,*_=dataset('jump4',7201)
+        a,b=[study.prepare_model('sptt',3,shape,axes,7201) for _ in range(2)]
+        for model in (a,b):
+            model.config=study.replace(model.config,steps=4,update_steps=3)
+        b._fit=MethodType(stable_fit,b)
+        for n in (32,64):
+            for model in (a,b):
+                model.fit(x[:n],y[:n])
+            np.testing.assert_allclose(a.predict(x[-50:]),b.predict(x[-50:]),
+                                       rtol=1e-6,atol=1e-8)
+            self.assertAlmostEqual(a.rate,b.rate,places=7)
+
+    def test_streaming_qr_large_dimension(self):
+        from types import MethodType
+        from repair_axis_sptt import stable_fit
+        shape,axes,x,y,*_=dataset('jump64',7300,True)
+        model=study.prepare_model('sptt',3,shape,axes,7300)
+        model.config=study.replace(model.config,steps=30,update_steps=12)
+        model._fit=MethodType(stable_fit,model)
+        model.fit(x[:32],(y[:32]-y[:32].mean())/y[:32].std())
+        mu,var=model.predict(x[32:96])
+        self.assertTrue(np.all(np.isfinite(mu+var)) and np.all(var>=0))
 
     def test_different_axes(self):
         from pttbo.axis_tt import choose_bases
@@ -78,6 +122,21 @@ class Inference(unittest.TestCase):
         self.assertEqual(cuts[1],19)
         self.assertEqual(len(set(common)),1)
         self.assertTrue(np.all(np.isfinite(costs)))
+
+    def test_continuation(self):
+        import axis_training_length as long
+        shape,axes,x,y,*_=dataset('mixed4',7201)
+        x,y=x[:600],y[:600]
+        sel=study.choose_bases(shape,axes,x,y,7201)
+        for kind in long.MODELS:
+            with self.subTest(kind=kind):
+                original=study.make_tt(kind,shape,axes,7201,sel,5)
+                mean=study.make_tt(kind+'-mean',shape,axes,7201,sel,5)
+                original.fit(x,y,steps=6)
+                mean.fit(x,y,steps=3)
+                mean.fit(x,y,steps=3)
+                np.testing.assert_allclose(original.predict(x)[0],mean.predict(x)[0],
+                                           atol=1e-12,rtol=1e-12)
 
     def test_decoupling(self):
         shape,axes,x,y,*_=dataset('jump4',7301)

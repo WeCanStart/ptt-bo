@@ -42,8 +42,27 @@ def predictions(name, seed, method, n):
         return z['mu'],z['sd'],z['truth']
 
 
+def regional_intervals(mu,truth,m,scale,distance):
+    """Keep the original calibration quantile fixed across both test regions."""
+    if distance is None:
+        return {}
+    scale=np.maximum(scale,1e-10)
+    err=abs(mu-truth)/(truth[m:].std()+1e-12)
+    k=min(m,int(np.ceil(.9*(m+1))))-1
+    q=np.partition(err[:m]/scale[:m],k)[k]
+    radius=q*scale[m:]
+    near=abs(distance)<.075
+    out={}
+    for label,idx in [('near',near),('far',~near)]:
+        if idx.any():
+            out[label+'_coverage']=float(np.mean(err[m:][idx]<=radius[idx]))
+            out[label+'_width']=float(2*radius[idx].mean())
+            out[label+'_count']=int(idx.sum())
+    return out
+
+
 def uncertainty(name, seed, key):
-    cache = OUT/'risk'/f'{name}_{seed}.json'
+    cache = OUT/'risk_regions'/f'{name}_{seed}.json'
     if cache.exists():
         r = read(cache)
         assert r['mask']==key
@@ -68,6 +87,8 @@ def uncertainty(name, seed, key):
                 'permuted':np.r_[rng.permutation(sd[:m]),rng.permutation(sd[m:])],
                 'ensemble':ens}
         result={label:diagnostics(mu,z,m,risk,dtest) for label,risk in scales.items()}
+        for label,scale in scales.items():
+            result[label].update(regional_intervals(mu,z,m,scale,dtest))
         loss=(mu[m:]-z[m:])**2/(z[m:].std()+1e-12)**2
         k=len(loss)//10
         errors=np.array([loss[rng.choice(len(loss),k,replace=False)].sum() for _ in range(200)])
