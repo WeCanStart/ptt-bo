@@ -6,7 +6,7 @@
 | **Тип работы** | Научная студия (НИР) |
 | **Автор** | Артём Хапилов |
 | **Научный руководитель** | Глеб Рыжаков |
-| **Восстановление данных и выбор лучшей конфигурации с помощью вероятностного тензорного поезда** | [Статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) |
+| **Выбор базиса по осям при восстановлении многомерных данных тензорным поездом** | [Статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) · [Результаты](results/axis_study/README.md) · [План переработки](docs/axis_article_plan_ru.md) |
 | **Предыдущая статья о байесовской оптимизации** | [`paper/legacy_bo.pdf`](paper/legacy_bo.pdf) |
 | **Доклад о дополнении тензоров (3 слайда)** | [`slides/three_slides.pdf`](slides/three_slides.pdf), [`slides/three_slides.pptx`](slides/three_slides.pptx) |
 
