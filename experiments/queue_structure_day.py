@@ -32,6 +32,17 @@ def resource_sample():
     return 0, 0, 0, float('inf')
 
 
+def worker_limit(active, maximum, cpu, free):
+    """CPU hysteresis and machine-wide GiB headroom, including the commit limit."""
+    if free < 1.8 or cpu > 93:
+        return 0
+    if free < 2.8 or cpu > 75:
+        return min(maximum, max(1, active-1))
+    if cpu < 66 and free >= 3.6:
+        return min(maximum, active + (2 if free >= 4.5 else 1))
+    return min(maximum, max(1, active))
+
+
 class Process:
     def __init__(self, slot, done):
         self.slot = slot
@@ -67,7 +78,7 @@ def publish():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--hours', type=float, default=22)
-    parser.add_argument('--workers', type=int, default=12)
+    parser.add_argument('--workers', type=int, default=13)
     parser.add_argument('--after-pid', type=int)
     args = parser.parse_args()
     OUT.mkdir(exist_ok=True, parents=True)
@@ -96,34 +107,29 @@ def main():
     done, workers, retries = Queue(), {}, set()
     idle, total, _, _ = resource_sample()
     last_report = time.monotonic()
+    next_sample, ceiling = 0., 0
     serial = 0
     while queue or workers:
         now = time.monotonic()
         if now >= stop and queue:
             print('Time window ended, leaving unstarted panels for resume', len(queue), flush=True)
             queue.clear()
-        a, b, memory, available = resource_sample()
-        cpu = 100*(1-(a-idle)/max(1, b-total)) if b > total else 0
-        idle, total = a, b
-        if os.name == 'nt':
-            # If other applications already occupy the soft target, keep one small worker.
-            reserve = 0 if memory >= 68 or available < 3.5 or cpu > 64 else 1
-            ceiling = min(args.workers, len(workers)+reserve)
-            if memory >= 71 or cpu > 72 or available < 3.:
-                ceiling = max(1, len(workers)-1)
-            if memory > 85 or available < 1.8 or cpu > 90:
-                ceiling = 0
-            elif not workers:
-                ceiling = max(1, ceiling)
-        else:
-            ceiling = args.workers
-        if queue and len(workers) < ceiling:
+        if now >= next_sample:
+            a, b, memory, available = resource_sample()
+            cpu = 100*(1-(a-idle)/max(1, b-total)) if b > total else 0
+            idle, total = a, b
+            ceiling = (worker_limit(len(workers), args.workers, cpu, available)
+                       if os.name == 'nt' else args.workers)
+            next_sample = now+6
+        while len(workers) < ceiling and len(queue) > sum(w.key is None for w in workers.values()):
             serial += 1
             workers[serial] = Process(serial, done)
             print('Worker', serial, 'CPU', round(cpu), 'RAM', memory, 'free GiB', round(available, 1), flush=True)
         for slot, worker in list(workers.items()):
             if worker.key is not None:
                 continue
+            while queue and not missing(queue[0]):
+                queue.popleft()
             if len(workers) > ceiling or not queue:
                 worker.p.stdin.close()
                 del workers[slot]
@@ -132,7 +138,7 @@ def main():
         if not workers and not queue:
             break
         try:
-            slot, msg = done.get(timeout=15)
+            slot, msg = done.get(timeout=max(.1, next_sample-time.monotonic()))
         except Empty:
             continue
         if slot not in workers:
@@ -144,12 +150,13 @@ def main():
             del workers[slot]
         if key is not None:
             absent = missing(key)
-            print(time.strftime('%H:%M:%S'), *key, msg, 'pending', len(queue),
+            print(time.strftime('%H:%M:%S'), *key, msg, 'workers', len(workers),
+                  'CPU', round(cpu), 'free GiB', round(available, 1), 'pending', len(queue),
                   'missing', absent, flush=True)
             if absent and key not in retries and now < stop:
                 retries.add(key)
                 queue.append(key)
-        if time.monotonic()-last_report > 1200:
+        if time.monotonic()-last_report > 600:
             publish()
             last_report = time.monotonic()
     publish()

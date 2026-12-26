@@ -6,6 +6,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'experiments'))
 from structure_tasks import Ridge, SHAPES, points, surface
+from queue_structure_day import worker_limit
 try:
     import torch
 except ImportError:
@@ -16,6 +17,16 @@ if torch is not None:
 
 
 class StructureTasks(unittest.TestCase):
+    def test_worker_limit(self):
+        self.assertEqual(worker_limit(1, 13, 5, 7.3), 3)
+        self.assertEqual(worker_limit(13, 13, 60, 6), 13)
+        self.assertEqual(worker_limit(9, 13, 70, 5), 9)
+        self.assertEqual(worker_limit(9, 13, 78, 5), 8)
+        self.assertEqual(worker_limit(9, 13, 60, 2.5), 8)
+        self.assertEqual(worker_limit(9, 13, 60, 1.5), 0)
+        self.assertEqual(worker_limit(9, 13, 95, 4), 0)
+        self.assertGreater(worker_limit(0, 13, 20, 6), 0)
+
     def test_paired_switch(self):
         x = points(SHAPES['mid'], 16, 2048, 201)
         self.assertEqual(len(np.unique(x, axis=0)), 2048)
