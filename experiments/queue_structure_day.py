@@ -13,9 +13,12 @@ from queue import Queue, Empty
 
 from run_structure_day import ROOT, OUT, jobs, methods, path_for, sha256
 
+STUDY = 'structure_day'
+is_complete = Path.exists
+
 
 def missing(key):
-    return [m for m in methods(*key[:2]) if not path_for(*key, m).exists()]
+    return [m for m in methods(*key[:2]) if not is_complete(path_for(*key, m))]
 
 
 def resource_sample():
@@ -48,7 +51,7 @@ class Process:
         self.slot = slot
         self.key = None
         self.done = done
-        self.p = subprocess.Popen([sys.executable, '-u', str(ROOT/'experiments/run_structure_day.py'),
+        self.p = subprocess.Popen([sys.executable, '-u', str(ROOT/f'experiments/run_{STUDY}.py'),
                                    '--worker'], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                   text=True, bufsize=1)
         self.thread = Thread(target=self.listen, daemon=True)
@@ -70,17 +73,24 @@ class Process:
 
 
 def publish():
-    script = ROOT/'experiments/summarize_structure_day.py'
+    script = ROOT/f'experiments/summarize_{STUDY}.py'
     if script.exists():
         subprocess.run([sys.executable, str(script)], check=False)
 
 
 def main():
+    global STUDY, OUT, jobs, methods, path_for, is_complete
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--axis', action='store_true', help='Run the independent axis-selection ablations')
     parser.add_argument('--hours', type=float, default=22)
     parser.add_argument('--workers', type=int, default=13)
     parser.add_argument('--after-pid', type=int)
     args = parser.parse_args()
+    if args.axis:
+        import run_axis_study as study
+        STUDY = 'axis_study'
+        OUT, jobs, methods, path_for, is_complete = (study.OUT, study.jobs, study.methods,
+                                                      study.path_for, study.complete)
     OUT.mkdir(exist_ok=True, parents=True)
     if os.name == 'nt':
         import msvcrt
@@ -96,6 +106,10 @@ def main():
             api.CloseHandle(h)
     files = ('experiments/structure_tasks.py', 'experiments/run_structure_day.py',
              'pttbo/multiscale_tt.py', 'experiments/scaling_gp.py')
+    if args.axis:
+        files += ('experiments/axis_cases.py','experiments/run_axis_study.py',
+                  'pttbo/axis_tt.py','pttbo/tensor_completion.py','pttbo/torch_discrete.py',
+                  'experiments/run_completion_transfer.py','experiments/run_tensor_completion.py')
     manifest = {f: sha256((ROOT/f).read_bytes()).hexdigest() for f in files}
     seal = OUT/'code.json'
     if seal.exists() and json.loads(seal.read_text()) != manifest:
@@ -104,6 +118,8 @@ def main():
     stop = time.monotonic()+3600*args.hours
     queue = deque(k for k in jobs() if missing(k))
     print(len(queue), 'pending panels', flush=True)
+    began = time.monotonic()
+    initial = len(queue)
     done, workers, retries = Queue(), {}, set()
     idle, total, _, _ = resource_sample()
     last_report = time.monotonic()
@@ -153,6 +169,10 @@ def main():
             print(time.strftime('%H:%M:%S'), *key, msg, 'workers', len(workers),
                   'CPU', round(cpu), 'free GiB', round(available, 1), 'pending', len(queue),
                   'missing', absent, flush=True)
+            if initial-len(queue) >= 100 and not absent:
+                used = (time.monotonic()-began)/3600
+                print('Estimated remaining hours',round(used*(len(queue)+len(workers)-1)/
+                      max(1,initial-len(queue)-len(workers)+1),2),flush=True)
             if absent and key not in retries and now < stop:
                 retries.add(key)
                 queue.append(key)
