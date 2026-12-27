@@ -46,6 +46,9 @@ python experiments/regime_controls.py extra
 python experiments/regime_search.py 2
 python experiments/regime_controls.py log
 python experiments/finish_regime.py
+python experiments/regime_findings.py
 ```
+
+Для отложенной сборки отчёта после `finish_regime.py --after` запустить `python experiments/regime_findings.py --after`. В findings.md собраны парные сравнения, в paired_checks.csv — числа для каждой гипотезы. Средний регрет берётся по 24 завершённым раундам по четыре измерения. Эта метрика чувствительна к раннему нахождению хороших конфигураций.
 
 Команды можно выполнить последовательно. Рабочие очереди пропускают готовые результаты. Чтобы собрать текущие таблицы без запуска обучения, выполнить `python experiments/summarize_regime.py`, затем `python experiments/finish_regime.py --plot`. В каталоге report сводка status.csv показывает число готовых контрольных точек. В recovery.csv и search.csv попадают только сравнения на всех 16 повторах. В groups.csv находятся отдельные группы, в transitions.csv — переходы VP9. Таблицы rank.csv и log_time.csv появляются по мере завершения соответствующих сравнений. Для запуска одновременно с расчётами предусмотрены `summarize_regime.py --watch` и `finish_regime.py --after`. Последняя команда дожидается снятия блокировок, один раз повторяет незавершённые задания и строит графики.
