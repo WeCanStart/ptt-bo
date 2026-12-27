@@ -6,7 +6,7 @@
 | **Тип работы** | Научная студия (НИР) |
 | **Автор** | Артём Хапилов |
 | **Научный руководитель** | Глеб Рыжаков |
-| **Когда неопределённость помогает искать максимум на дискретной сетке?** | [Итоговая статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) · [План](docs/cascade_article_plan_ru.md) · [Синтетика](results/synthetic_ucb/README.md) · [Пять программ](results/ucb_transfer/README.md) |
+| **Когда неопределённость помогает искать максимум на дискретной сетке?** | [Итоговая статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) · [План](docs/cascade_article_plan_ru.md) · [Синтетика](results/synthetic_ucb/README.md) · [Задачи с упорядоченными уровнями](results/ordered_search/README.md) · [Пять программ](results/ucb_transfer/README.md) |
 | **Выбор базиса по осям при восстановлении многомерных данных тензорным поездом** | [Статья](paper/axis_study.pdf) · [LaTeX](paper/axis_study.tex) · [Результаты](results/axis_study/README.md) · [План переработки](docs/axis_article_plan_ru.md) |
 | **Предыдущая статья о байесовской оптимизации** | [`paper/legacy_bo.pdf`](paper/legacy_bo.pdf) |
 | **Доклад о дополнении тензоров (3 слайда)** | [`slides/three_slides.pdf`](slides/three_slides.pdf), [`slides/three_slides.pptx`](slides/three_slides.pptx) |
@@ -213,7 +213,7 @@ python run_all.py --workers 8 --only new3    # E14 + шум
 
 Все прогоны используют фиксированные сиды и один поток BLAS. Чтобы перерисовать рисунки без пересчёта,
 распакуйте `results/raw_runs.zip` в `results/` и выполните `python run_all.py --plots`.
-Текущая статья собирается из каталога `paper` командой `tectonic main.tex` или `latexmk -xelatex main.tex`. Текст статьи находится в [`paper/tt_completion.tex`](paper/tt_completion.tex). Рисунки сохранены в [`paper/cascade`](paper/cascade) и воспроизводятся из корня проекта командой `python experiments/plot_cascade_paper.py`. Статья о восстановлении пропусков собирается командой `tectonic axis_study.tex`, ранняя статья об оптимизации — `latexmk -xelatex legacy_bo.tex`. Для слайдов используйте `latexmk -xelatex slide.tex` из каталога `slides`.
+Текущая статья собирается из каталога `paper` командой `tectonic main.tex` или `latexmk -xelatex main.tex`. Текст статьи находится в [`paper/tt_completion.tex`](paper/tt_completion.tex). Рисунки сохранены в [`paper/cascade`](paper/cascade) и воспроизводятся из корня проекта командами `python experiments/plot_cascade_paper.py` и `python experiments/plot_ordered_search.py`. Статья о восстановлении пропусков собирается командой `tectonic axis_study.tex`, ранняя статья об оптимизации — `latexmk -xelatex legacy_bo.tex`. Для слайдов используйте `latexmk -xelatex slide.tex` из каталога `slides`.
 
 ## Литература по байесовской оптимизации
 
