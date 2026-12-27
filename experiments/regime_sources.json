@@ -1,0 +1,21 @@
+{
+  "VP9.csv": "052332798fee422297395514e9bf1500f7bbf017a01f39e01bb1e0fc7d3c93ca",
+  "VP8.csv": "c55a09480bb54bcbe6782bbbca3a28f97d3002d0011b44f368faaf5f72ddd7fb",
+  "Opus.csv": "d97bdf7aa60dd911c62b98bfb687d73305fc96baa3f6838cd85ab322758615d8",
+  "lrzip.csv": "c53eed383cd8515e29badaed4f9ada8cf7976a97bebab298e052eaf8506779cd",
+  "HSQLDB.csv": "59bdb44cbb2e0227e8f8ffa1d8bb13840769fba49fdbd471af41cd44157643e4",
+  "metro.zip": "aab991a970e58210de853bb8078ce0e63abb4d9412fdc5c79792dae3d8e1721a",
+  "ff.zip": "40f34cf571d1f6ae4aed9474ef4445adfdd06a34f6bd826b5830853d50d68353",
+  "care_A_25.csv.gz": "f09afa3bfea796bb2bb52058830981554734a2a2b6085e3415f20d67b91defc6",
+  "care_A_68.csv.gz": "ab1db0f9a261c525572e09067def2c2876b2002335ec9d5c9c268246573bbcc3",
+  "care_A_event_info.csv": "9254667b70d73e8eb23e7143ad56f1c280ba020c8b3d9289ad56fcaa59270aa5",
+  "care_A_feature_description.csv": "8834c8481585d133fc37ea70033fbdb4c64e5cd1e5d7f7257ca97a1e229ee921",
+  "care_B_34.csv.gz": "2bea7a785a4ec6d170965bb57fb183c39b09c119e6d3a27047e8f35419474120",
+  "care_B_83.csv.gz": "a1df7aafd3792f66f515b245f5e09ea9d77e78ced3e84fede67e50cbf0219092",
+  "care_B_event_info.csv": "e27b4de2fc9f87b7c73ca5bc5a0950cb56cf666a26d9749c52c4aff7c473e681",
+  "care_B_feature_description.csv": "140b0446767c4d2a0399791e0086258596c3a58370b0c4ebfbe1d0f5edc0efed",
+  "care_C_55.csv.gz": "669902eac803f9cdc4b3f259ac44d38aa69d234a978f41a463c66fa357f83290",
+  "care_C_8.csv.gz": "9d42d02b95946542cbff577c10381e2c37996af70ad89e63612524d4457a80d4",
+  "care_C_event_info.csv": "5c1e35122df6417d836a364ff5055ca4f5311b0c2c59b690733a08c89298ab80",
+  "care_C_feature_description.csv": "4b673a7f6d0fdcb1b6003d3cb1c602efb9fdd84db060f7281f959e791ea1a055"
+}
