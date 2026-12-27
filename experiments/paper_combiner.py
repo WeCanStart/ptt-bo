@@ -12,6 +12,34 @@ def data(path):
     with (ROOT/'results'/(path+'.csv')).open(encoding='utf-8') as f:
         return list(csv.DictReader(f))
 
+def overview():
+    """Matched TT ablations only. Do not mix in the 512-case replication."""
+    groups=[
+        ('Каскад усилителей',128,[r for r in data('synthetic_ucb/summary') if r['task']=='invert-3']),
+        ('Сумматор с усилением',256,data('preset_search/holdout')),
+        ('Сумматор без выделенного режима',128,data('preset_search/gain'))]
+    fig,ax=plt.subplots(figsize=(7.1,2.4))
+    for j,(method,label,color,marker) in enumerate([
+            ('tt@0','Только среднее','#6a7480','s'),
+            ('frozen@10','Начальные дисперсии','#aa471f','^'),
+            ('tt@10','Обученные дисперсии','#006965','o')]):
+        v=[]
+        for _,n,rows in groups:
+            row,=[r for r in rows if r['method']==method]
+            assert int(row.get('n',row.get('repeats')))==n
+            v.append(100*int(row['hits'])/n)
+        ax.scatter(v,[2,1,0],label=label,c=color,marker=marker,s=52,zorder=3)
+    ax.set_yticks([2,1,0],['Каскад усилителей (128)','Сумматор с усиленным режимом (256)',
+                           'Без выделенного режима (128)'])
+    ax.set(xlim=(-2,102),ylim=(-.45,2.45),xticks=np.arange(0,101,20),
+           xlabel='Найден точный максимум, % реализаций')
+    ax.grid(which='major',axis='both',color='#bdcbd6',ls=':',lw=.8)
+    ax.spines[['top','right']].set_visible(False)
+    ax.legend(loc='lower right',bbox_to_anchor=(1.03,1.015),ncol=3,fontsize=9.6,
+              frameon=False,handletextpad=.1,columnspacing=1.35)
+    fig.savefig(OUT/'overview.pdf',bbox_inches='tight',pad_inches=.05,metadata={'CreationDate':None})
+    plt.close(fig)
+
 def example():
     a=np.linspace(0,1.5,151)
     fig,ax=plt.subplots(figsize=(6.3,2.32))
@@ -45,6 +73,7 @@ def matrix(path,tasks,labels,cols,subtitle):
     return table(['Метод']+cols,rows,subtitle,'footnotesize')
 
 def run():
+    overview()
     example()
     (OUT/'combiner.pdf').write_bytes((ROOT/'results'/'preset_search'/'combiner.pdf').read_bytes())
     screen=data('preset_search/screen')
