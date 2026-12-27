@@ -16,6 +16,30 @@ import json
 
 
 class RegimeTests(unittest.TestCase):
+    def test_sptt_qr_prediction(self):
+        from types import SimpleNamespace
+        from repair_axis_sptt import stable_predict
+        rng=np.random.default_rng(59)
+        shapes=[(3,1,3),(3,3,2),(3,2,1)]
+        model=SimpleNamespace(means=[rng.normal(size=s) for s in shapes],
+                              variances=[rng.uniform(size=s) for s in shapes])
+        points=np.indices((3,3,3)).reshape(3,-1).T
+        mu,var=stable_predict(model,points)
+        for i,row in enumerate(points):
+            m=np.ones(1)
+            second=np.ones((1,1))
+            for j,k in enumerate(row):
+                a=model.means[j][k]
+                second=a.T@second@a+np.diag(np.diag(second)@model.variances[j][k])
+                m=m@a
+            np.testing.assert_allclose(mu[i],m[0],atol=1e-12)
+            np.testing.assert_allclose(var[i],second[0,0]-m[0]**2,atol=1e-12)
+        # An extremely small variance is lost by direct subtraction of raw moments.
+        model=SimpleNamespace(means=[np.ones((1,1,1))]*128,
+                              variances=[np.full((1,1,1),1e-25)]*128)
+        mu,var=stable_predict(model,np.zeros((1,128),dtype=int))
+        np.testing.assert_allclose(var,[128e-25],rtol=1e-12,atol=0)
+
     def test_als_contractions_and_descent(self):
         from regime_als import predict,fit
         rng=np.random.default_rng(59)

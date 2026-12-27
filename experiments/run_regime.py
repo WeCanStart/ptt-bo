@@ -169,7 +169,7 @@ def run(task,seed,methods,budgets,verbose=False,log_time=False):
                 mu=Ridge(alpha=1.).fit(X[:n],y).predict(Z)
             elif m=='sptt':
                 from types import MethodType
-                from repair_axis_sptt import stable_fit
+                from repair_axis_sptt import stable_fit,stable_predict
                 if stream is None:
                     stream=a.prepare_model('sptt',rank,shape,ordered,seed)
                     stream.config=a.replace(stream.config,steps=30,update_steps=12)
@@ -181,7 +181,11 @@ def run(task,seed,methods,budgets,verbose=False,log_time=False):
                 stream.fit(x,y)
                 mu,var=stream.predict(z)
                 if not np.isfinite(var).all() or np.min(var)<-1e-8:
-                    raise FloatingPointError('Invalid SPTT variance')
+                    qr_mu,var=stable_predict(stream,z)
+                    if not np.isfinite(var).all() or np.min(var)<0:
+                        raise FloatingPointError('Invalid QR SPTT variance')
+                    np.testing.assert_allclose(mu,qr_mu,rtol=1e-8,atol=1e-10)
+                    meta['variance_method']='covariance-qr'
             else:
                 mu,meta=predict_tt(m,shape,ordered,seed,sel,rank,x,y,z)
                 if m in ('axis','axis-learn','shared','axis-nosm'):

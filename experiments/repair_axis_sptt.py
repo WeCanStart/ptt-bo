@@ -22,6 +22,24 @@ def extend_root(pair, a, v):
     return np.einsum('bi,bij->bj',mu,a),root
 
 
+def stable_predict(model,x):
+    """Keep covariance as F.T @ F, without subtracting nearly equal moments."""
+    mu=np.ones((len(x),1))
+    f=np.zeros((len(x),1,1))
+    for j,(means,variances) in enumerate(zip(model.means,model.variances)):
+        a,v=means[x[:,j]],variances[x[:,j]]
+        diag=(f*f).sum(axis=1)+mu*mu
+        extra=np.einsum('bi,bij->bj',diag,v)
+        if np.any(extra<0) or not np.isfinite(extra).all():
+            raise FloatingPointError('Invalid SPTT covariance increment')
+        block=np.zeros((len(x),a.shape[-1],a.shape[-1]))
+        i=np.arange(a.shape[-1])
+        block[:,i,i]=np.sqrt(extra)
+        f=np.linalg.qr(np.concatenate((f@a,block),axis=1),mode='r')
+        mu=np.einsum('bi,bij->bj',mu,a)
+    return mu[:,0],f[:,0,0]**2
+
+
 def stable_fit(self,x,y):
     """Same streaming priors, loop order and coordinate updates as CoordinateTT."""
     import torch
