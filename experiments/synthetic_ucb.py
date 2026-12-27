@@ -104,14 +104,14 @@ def protes(x,y,shape,seed,rng):
     return history
 
 
-def simulate(task,seed,arm):
-    x,raw,shape,axes,signature=data(task,seed)
+def simulate(task,seed,arm,*,inputs=data,model_seed=None):
+    x,raw,shape,axes,signature=inputs(task,seed)
     y=(raw-raw[:32].mean())/max(raw[:32].std(),1e-10)
     method,_,scale=arm.partition('@')
     beta=float(scale or 1)
     rng=np.random.default_rng([121,seed])
     t0=time.process_time()
-    start=seed+3800
+    start=seed+3800 if model_seed is None else model_seed
     if method in ('random','protes'):
         model=None
     elif method=='hamming':
