@@ -16,6 +16,21 @@ import json
 
 
 class RegimeTests(unittest.TestCase):
+    def test_als_contractions_and_descent(self):
+        from regime_als import predict,fit
+        rng=np.random.default_rng(59)
+        x=np.indices((4,5,3)).reshape(3,-1).T
+        cores=[rng.normal(size=s) for s in ((4,1,3),(5,3,3),(3,3,1))]
+        expected=np.array([(cores[0][i]@cores[1][j]@cores[2][k]).item() for i,j,k in x])
+        np.testing.assert_allclose(predict(cores,x),expected,atol=1e-12)
+        y=np.sin(x[:,0])+x[:,2]*x[:,1]
+        before=np.sqrt(np.mean((expected-y)**2))
+        values=[loss for step,loss in fit(cores,x,y)]
+        self.assertEqual(len(values),3)
+        self.assertLess(values[-1],before*.01)
+        np.testing.assert_allclose(values[-1],np.sqrt(np.mean((predict(cores,x)-y)**2)),atol=1e-12)
+        self.assertTrue(np.all(np.diff(values)<=0))
+
     def test_additive_moments_and_gradients(self):
         rng=np.random.default_rng(42)
         model=Additive((5,3,4),[0,2])
