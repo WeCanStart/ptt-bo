@@ -12,13 +12,19 @@ TASKS=('line','thrust','bridge','combiner','balance','polar')
 EARLY=('tt@0','tt@4','tt@10','frozen@10','gp','gp@4','gp-ei')
 
 def objective(task,seed,x):
-    rng=np.random.default_rng([26031,seed,TASKS.index(task)])
+    rng=np.random.default_rng([26031,seed,(TASKS+('gain',)).index(task)])
     i,j,k=x.T
     def catalog(typ):
         z=rng.uniform(.5,1.5,16)
         if typ=='boost':
             z[rng.integers(16)]=rng.uniform(3.5,5)
         return z
+    if task=='gain':
+        # Same combiner without a designated exceptional level on either side.
+        amps=rng.lognormal(0,.65,(2,16))
+        phase=rng.uniform(-.7,.7,(2,16))
+        d=phase[0,i]-phase[1,j]+rng.uniform(-1,1,16)[k]
+        return combine(amps[0,i],amps[1,j],d)
     a,b=catalog('boost')[i],catalog('boost')[j]
     c=catalog('normal')[k]
     if task=='line':
@@ -34,7 +40,7 @@ def objective(task,seed,x):
         # Difference of output powers at the bright and dark ports of a hybrid.
         phase=rng.uniform(-.7,.7,(2,16))
         d=phase[0,i]-phase[1,j]+rng.uniform(-1,1,16)[k]
-        return 2*a*b*np.cos(d)-.55*(a*a+b*b)
+        return combine(a,b,d)
     if task=='balance':
         # Three drive heads on a rotating shaft with discrete counterweights.
         vectors=rng.normal(size=(3,16,2))
@@ -45,6 +51,10 @@ def objective(task,seed,x):
         a,b=rng.uniform(.2,1,(2,16))
         return a[i]*b[j]*np.cos(2*(u[i]+w[k]-v[j]))
     raise KeyError(task)
+
+def combine(a,b,d):
+    # 0.45 times sum-port power minus 1.55 times difference-port power.
+    return 2*a*b*np.cos(d)-.55*(a*a+b*b)
 
 @lru_cache(maxsize=3)
 def inputs(task,seed):

@@ -7,6 +7,7 @@
 | **Автор** | Артём Хапилов |
 | **Научный руководитель** | Глеб Рыжаков |
 | **Когда неопределённость помогает искать максимум на дискретной сетке?** | [Итоговая статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) · [План](docs/cascade_article_plan_ru.md) · [Синтетика](results/synthetic_ucb/README.md) · [Задачи с упорядоченными уровнями](results/ordered_search/README.md) · [Пять программ](results/ucb_transfer/README.md) |
+| **Проверка роли обучаемых дисперсий на двухканальном сумматоре** | [Результаты и график](results/preset_search/README.md) · [Постановка](docs/combiner_holdout_ru.md) |
 | **Выбор базиса по осям при восстановлении многомерных данных тензорным поездом** | [Статья](paper/axis_study.pdf) · [LaTeX](paper/axis_study.tex) · [Результаты](results/axis_study/README.md) · [План переработки](docs/axis_article_plan_ru.md) |
 | **Предыдущая статья о байесовской оптимизации** | [`paper/legacy_bo.pdf`](paper/legacy_bo.pdf) |
 | **Доклад о дополнении тензоров (3 слайда)** | [`slides/three_slides.pdf`](slides/three_slides.pdf), [`slides/three_slides.pptx`](slides/three_slides.pptx) |
