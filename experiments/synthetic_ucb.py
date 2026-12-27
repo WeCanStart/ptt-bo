@@ -104,7 +104,7 @@ def protes(x,y,shape,seed,rng):
     return history
 
 
-def simulate(task,seed,arm,*,inputs=data,model_seed=None):
+def simulate(task,seed,arm,*,inputs=data,model_seed=None,periodic=False):
     x,raw,shape,axes,signature=inputs(task,seed)
     y=(raw-raw[:32].mean())/max(raw[:32].std(),1e-10)
     method,_,scale=arm.partition('@')
@@ -112,7 +112,18 @@ def simulate(task,seed,arm,*,inputs=data,model_seed=None):
     rng=np.random.default_rng([121,seed])
     t0=time.process_time()
     start=seed+3800 if model_seed is None else model_seed
-    if method in ('random','protes'):
+    if periodic and method=='additive':
+        model=bo.choose(method,shape,axes,start,x[:32],y[:32])
+        model.distance=[np.abs(np.sin(np.pi*np.subtract.outer(np.arange(n),np.arange(n))/n))
+                        for n in shape]
+        xx=x
+    elif periodic:
+        if method not in ('gp','gp-ei'):
+            raise ValueError('Periodic encoding is only defined for GP controls')
+        theta=2*np.pi*x/np.asarray(shape)
+        xx=.5+.5*np.column_stack([np.cos(theta),np.sin(theta)])
+        model=r.a.GP((2,)*xx.shape[1])
+    elif method in ('random','protes'):
         model=None
     elif method=='hamming':
         from pttbo.gp import HammingGP
@@ -123,7 +134,8 @@ def simulate(task,seed,arm,*,inputs=data,model_seed=None):
     if method=='frozen':
         assert not axes
         prior=[v.detach().clone() for _,v in model.factors()]
-    xx=r.a.gp_features(x,shape,axes) if method.startswith('gp') or method=='trees' else x
+    if not periodic:
+        xx=r.a.gp_features(x,shape,axes) if method.startswith('gp') or method=='trees' else x
     history=protes(x,y,shape,seed,rng) if method=='protes' else list(range(32))
     for n in range(len(history),128,4):
         ids=np.asarray(history)
