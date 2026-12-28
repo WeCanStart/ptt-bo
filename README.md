@@ -6,7 +6,7 @@
 | **Тип работы** | Научная студия (НИР) |
 | **Автор** | Артём Хапилов |
 | **Научный руководитель** | Глеб Рыжаков |
-| **Обучение дисперсий в вероятностном тензорном поезде для байесовской оптимизации дискретных функций** | [Итоговая статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) · [План](docs/cascade_article_plan_ru.md) · [Текст доклада и вопросы](docs/combiner_defense_ru.md) · [Каскад](results/synthetic_ucb/README.md) · [Задачи с упорядоченными уровнями](results/ordered_search/README.md) · [Пять программ](results/ucb_transfer/README.md) |
+| **Обучение дисперсий в вероятностном тензорном поезде для байесовской оптимизации дискретных функций** | [Итоговая статья](paper/main.pdf) · [LaTeX](paper/tt_completion.tex) · [План](docs/cascade_article_plan_ru.md) · [Защита на 3 минуты и показ статьи](docs/defense_3min_ru.md) · [Прежний доклад на 5 минут](docs/combiner_defense_ru.md) · [Каскад](results/synthetic_ucb/README.md) · [Задачи с упорядоченными уровнями](results/ordered_search/README.md) · [Пять программ](results/ucb_transfer/README.md) |
 | **Проверка роли обучаемых дисперсий на двухканальном сумматоре** | [Результаты и график](results/preset_search/README.md) · [Постановка](docs/combiner_holdout_ru.md) |
 | **Выбор базиса по осям при восстановлении многомерных данных тензорным поездом** | [Статья](paper/axis_study.pdf) · [LaTeX](paper/axis_study.tex) · [Результаты](results/axis_study/README.md) · [План переработки](docs/axis_article_plan_ru.md) |
 | **Предыдущая статья о байесовской оптимизации** | [`paper/legacy_bo.pdf`](paper/legacy_bo.pdf) |
